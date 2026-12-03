@@ -60,3 +60,7 @@ Use [offline JSONL exchange](docs/EXTERNAL_TRANSLATION.md) to export pending str
 ## Large profile optimization
 
 See [compact translation](docs/COMPACT_TRANSLATION.md) for tm-reuse and optional --group-repeats JSONL export. Exact official/shared identity reuse is preview-first; ordinary exchange remains available for context-sensitive strings.
+
+## Desktop preview
+
+Launch `python -m ce_translator gui` or `Launch Translator.bat` from the repository. See [desktop workflow](docs/DESKTOP.md) for the visual scan, translation and build workflow. Windows preview; existing CLI and database format remain unchanged. Requires Python/Tkinter, cityhash and the external extraction tools. No standalone binary yet.

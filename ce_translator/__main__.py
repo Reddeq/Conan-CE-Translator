@@ -52,6 +52,10 @@ def scan(args):
     print(f"{count} candidate(s); review before translation")
     return 0
 
+def launch_gui(args):
+    from .gui import main as gui_main
+    return gui_main()
+
 def main():
     parser = argparse.ArgumentParser(description="Conan Exiles Enhanced localization research CLI")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -147,6 +151,8 @@ def main():
     p.add_argument("pairs", type=Path, help="official glossary pairs.csv (with namespace and key)")
     p.add_argument("--apply", action="store_true", help="fill pending records; default is preview")
     p.set_defaults(run=lambda a: reuse(a.database,a.pairs,a.apply))
+    p = commands.add_parser("gui", help="launch desktop frontend (Tkinter)")
+    p.set_defaults(run=launch_gui)
     args = parser.parse_args()
     try:
         return args.run(args)

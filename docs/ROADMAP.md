@@ -31,7 +31,9 @@
 - [x] External JSONL round trip succeeded on the original three mods: 8,270 new rows, 8,276 compiled identities; user confirmed partial in-game translations for all three.
 - [x] 51-mod profile scan completed: 60,957 review rows, 476 conflict rows, 19 technical rows.
 - [x] Implement preview-first exact translation reuse and opt-in same-context compact exchange.
-- [ ] Validate new optimization tests and translate full profile.
+- [x] 57/57 tests passed; all 60,957 catalog rows filled, 60,234 compiled identities. User confirmed connection to Isekai Exiles with client-side translation.
+- [x] Implement desktop preview with explicit modlist scope, background CLI jobs, backups and ZIP export.
+- [ ] Validate desktop layout and workflows on Windows; improve localization coverage, add bilingual UI and release packaging.
 - [ ] Automatic Steam libraries/modlist discovery and update detection.
 - [ ] Improve coverage and filter false positives using real samples.
 
