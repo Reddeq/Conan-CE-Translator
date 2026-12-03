@@ -24,7 +24,9 @@
 - [x] Implement SQLite snapshot memory, import/export, exact-source version history.
 - [x] 30/30 tests passed; 8278 active rows imported, 8 demo translations preserved.
 - [x] Implement base-game EN/RU LocRes pairing and reference glossary extraction.
-- [ ] Validate glossary against real game PAK; integrate contextual glossary suggestions and translation provider.
+- [x] Glossary extraction validated on installed game PAK; 18/18 targets, 81,713 matched entries, 36/36 tests.
+- [x] Implement contextual glossary hints, local request planning, configurable chat provider, review CSV.
+- [ ] Run new translation tests and test first provider batch; review linguistic quality.
 - [ ] Automatic Steam libraries/modlist discovery and update detection.
 - [ ] Improve coverage and filter false positives using real samples.
 

@@ -20,3 +20,7 @@ User-reported 23/23 unit tests passed. Profile scan: 3723450478 (777 candidates,
 ## Translation memory — 2026-12-03
 
 User-reported 30/30 tests passed. Complete snapshot imported 8278 active rows, seeded 8 demo translations, 8270 pending, 0 archived. Pending CSV export succeeded. No LLM translation yet.
+
+## Base game glossary — 2026-12-03
+
+User-reported 36/36 tests passed. All 18 paired localization targets in pakchunk0-Windows.pak parsed successfully: 81,713 matched entries, 33,952 distinct sources, 468 ambiguous sources, 0 cross-culture source CRC mismatches; 661 English CRC mismatches excluded. complete=true for this PAK. No translation provider used yet.

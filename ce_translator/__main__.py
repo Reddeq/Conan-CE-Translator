@@ -13,6 +13,7 @@ from .locres import compile_csv, check_hashes
 from .batch import run_batch
 from .memory import sync_snapshot, export_csv, import_csv, status
 from .glossary import extract_glossary
+from .translate import translate
 
 FIELDS = ["mod_id", "asset", "namespace", "key", "source", "method", "offset", "translation"]
 
@@ -114,6 +115,17 @@ def main():
     p.add_argument("output", type=Path)
     p.add_argument("--repak", type=Path, default=Path("tools/repak/repak.exe"))
     p.set_defaults(run=lambda a: extract_glossary(a.pak, a.output, a.repak))
+    p = commands.add_parser("translate", help="generate reviewed-import CSV proposals with a configurable chat API")
+    p.add_argument("database", type=Path)
+    p.add_argument("glossary", type=Path)
+    p.add_argument("output", type=Path)
+    p.add_argument("--mod-id")
+    p.add_argument("--limit", type=int, default=30, help="runtime identities, 0 means all")
+    p.add_argument("--batch-size", type=int, default=20)
+    p.add_argument("--dry-run", action="store_true", help="write JSONL requests locally; no network")
+    p.add_argument("--base-url", help="OpenAI-compatible API base, typically ending in /v1")
+    p.add_argument("--model")
+    p.set_defaults(run=lambda a: translate(a.database,a.glossary,a.output,a.mod_id,a.limit,a.batch_size,a.dry_run,a.base_url,a.model))
     args = parser.parse_args()
     try:
         return args.run(args)

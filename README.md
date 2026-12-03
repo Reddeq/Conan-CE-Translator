@@ -48,3 +48,7 @@ See [translation memory](docs/TRANSLATION_MEMORY.md) for tm-sync, tm-status, tm-
 ## Base-game reference glossary
 
 See [glossary extraction](docs/GLOSSARY.md). The new glossary command reads paired EN/RU resources from a local game PAK, preserving identity and filtering source CRC mismatches. Output stays local. Memory tests passed 30/30 on Windows; new glossary tests require validation.
+
+## Automatic translation proposals
+
+See [translation proposals](docs/AUTO_TRANSLATION.md) for offline request planning and configurable OpenAI-compatible API translation. Glossary extraction passed on the installed game (18 targets, 81,713 matched entries, 33,952 distinct sources; 36/36 tests). New provider tests require local validation; review output before importing.
