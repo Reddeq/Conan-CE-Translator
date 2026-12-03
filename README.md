@@ -40,3 +40,7 @@ The original prepare command does not compile or install LocRes; an experimental
 Use a new output directory. Without a profile, scan every numeric Workshop folder under the supplied root (including mods not active on the server). By default extracted assets are deleted after each archive is scanned; pass --keep-assets to retain them. Raw per-mod CSVs remain in mods/. catalog.csv contains deduplicated review candidates, preserving exact source/namespace/key; technical.csv contains obvious internal object paths; conflicts.csv contains same-identity/different-source candidates requiring review. Missing/failed mods are recorded in report.json; partial mods are excluded from catalog.csv and the command returns a nonzero exit code if any mod is missing or fails. Inspect the report before translating. The batch code and new tests still need local validation.
 
 Native demo in-game success confirmed 2026-12-03; broader runtime and multiplayer testing pending. See [experiments](docs/EXPERIMENTS.md).
+
+## SQLite translation memory
+
+See [translation memory](docs/TRANSLATION_MEMORY.md) for tm-sync, tm-status, tm-export and tm-import. This preserves exact-source translations across complete batch snapshots. The 2026-12-03 batch test passed for all three Isekai Exiles mods (23/23 existing tests); new memory tests still need local validation.

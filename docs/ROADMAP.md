@@ -15,12 +15,14 @@
 - [x] Manual repak + retoc extraction and original scanner validated on Crawling Chaos.
 - [x] Integrate retoc as default, add optional object-path filter and map scanning.
 - [x] 18/18 tests passed on Windows; Crawling Chaos demo works in-game.
-- [ ] Validate other server mods.
+- [x] Batch extraction succeeded on all three server-profile mods; in-game coverage of Tot unverified.
 - [x] Implement experimental native LocRes v1/v3 and LocMeta v2 writer.
 - [x] Verify v3 key/namespace hashes against independent Krinik resource: 54,460 checked, zero mismatches.
 - [ ] Validate all source CRCs and broader runtime coverage.
 - [x] Batch extraction from explicit Workshop root, profile or all numeric Workshop directories; collision and technical-path reports.
-- [ ] Run batch tests and validate against the server profile.
+- [x] Batch tests passed (23/23 overall); profile scan complete.
+- [x] Implement SQLite snapshot memory, import/export, exact-source version history.
+- [ ] Run new memory tests and import real catalog.
 - [ ] Automatic Steam libraries/modlist discovery and update detection.
 - [ ] Improve coverage and filter false positives using real samples.
 

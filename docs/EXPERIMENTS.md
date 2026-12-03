@@ -12,3 +12,7 @@ Do not publish proprietary extracted assets or full source-text inventories. Use
 ## Native localization experiment — 2026-12-03
 
 User-reported test on Windows: CPython 3.12.16 with cityhash 0.4.10, 18/18 unit tests passed. Native v3 demo compiled 8 entries for 6 unique sources; Russian resource 736 bytes. Self-check: 9 hashes, zero mismatches. Independent Krinik resource: 54,460 namespace/key hashes, zero mismatches. The user's screenshot shows “Гримуар колдуна” in the item tooltip after installing the generated Game target. This confirms end-to-end translation of at least one mod text without DevKit or UE4SS. Full coverage, game locale regression, and whether the screenshot came from a BattlEye-protected session are unverified.
+
+## Complete Isekai Exiles batch — 2026-12-03
+
+User-reported 23/23 unit tests passed. Profile scan: 3723450478 (777 candidates, 726 review rows), 3729640272 (4442 candidates, 4306 review rows, 54 conflicting rows), 3778881456 (3396 candidates, 3246 review rows). Total 8615 raw candidates, 8278 review rows, 4786 distinct review sources, 54 conflict rows and 2 technical rows; complete=true. Extraction succeeded, not verified translation coverage.

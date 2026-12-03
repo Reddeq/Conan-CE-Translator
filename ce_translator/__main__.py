@@ -2,6 +2,7 @@ import argparse
 import csv
 import json
 import subprocess
+import sqlite3
 import sys
 from pathlib import Path
 from dataclasses import asdict
@@ -10,6 +11,7 @@ from .extraction import extract_mod
 from .localization import prepare
 from .locres import compile_csv, check_hashes
 from .batch import run_batch
+from .memory import sync_snapshot, export_csv, import_csv, status
 
 FIELDS = ["mod_id", "asset", "namespace", "key", "source", "method", "offset", "translation"]
 
@@ -89,10 +91,27 @@ def main():
     backend.add_argument("--unrealpak", type=Path)
     p.add_argument("--keep-assets", action="store_true", help="retain unpacked assets for debugging")
     p.set_defaults(run=lambda a: run_batch(a.root, a.output, a.profile, a.repak, a.retoc, a.unrealpak, a.keep_assets))
+    p = commands.add_parser("tm-sync", help="sync complete batch snapshot into profile SQLite memory")
+    p.add_argument("database", type=Path)
+    p.add_argument("batch_dir", type=Path)
+    p.add_argument("--seed-demo", action="store_true", help="seed six Crawling Chaos demo texts without overwriting existing translations")
+    p.set_defaults(run=lambda a: sync_snapshot(a.database, a.batch_dir, a.seed_demo))
+    p = commands.add_parser("tm-status", help="show current memory statistics")
+    p.add_argument("database", type=Path)
+    p.set_defaults(run=lambda a: status(a.database))
+    p = commands.add_parser("tm-export", help="export active rows to CSV")
+    p.add_argument("database", type=Path)
+    p.add_argument("output", type=Path)
+    p.add_argument("--pending", action="store_true", help="only rows without a translation")
+    p.set_defaults(run=lambda a: export_csv(a.database, a.output, a.pending))
+    p = commands.add_parser("tm-import", help="import edited translation CSV transactionally")
+    p.add_argument("database", type=Path)
+    p.add_argument("input", type=Path)
+    p.set_defaults(run=lambda a: import_csv(a.database, a.input))
     args = parser.parse_args()
     try:
         return args.run(args)
-    except (OSError, ValueError, subprocess.CalledProcessError, KeyError) as exc:
+    except (OSError, ValueError, subprocess.CalledProcessError, KeyError, sqlite3.Error) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
 
