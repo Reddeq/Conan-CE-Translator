@@ -57,8 +57,13 @@ def read_exchange(path: Path):
             header = json.loads(next(stream, ""))
         except json.JSONDecodeError as exc:
             raise ValueError("Invalid exchange header") from exc
-        if not isinstance(header, dict) or header.get("format") != FORMAT or header.get("type") != "header" or header.get("target_language") != "ru" or header.get("source_language") != "en":
+        if not isinstance(header, dict) or header.get("type") != "header" or header.get("target_language") != "ru" or header.get("source_language") != "en":
             raise ValueError("Unsupported exchange format or language")
+        from .compact import FORMAT as COMPACT_FORMAT, read_compact
+        if header.get("format") == COMPACT_FORMAT:
+            return read_compact(header, stream)
+        if header.get("format") != FORMAT:
+            raise ValueError("Unsupported exchange format")
         expected_items, expected_rows = header.get("items"), header.get("rows")
         if type(expected_items) is not int or expected_items < 0 or type(expected_rows) is not int or expected_rows < 0:
             raise ValueError("Invalid exchange counts")

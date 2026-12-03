@@ -28,7 +28,10 @@
 - [x] Implement contextual glossary hints, local request planning, configurable chat provider, review CSV.
 - [ ] Run new translation tests and test first provider batch; review linguistic quality.
 - [x] Implement offline JSONL exchange for external translators, stable IDs and transactional import/check.
-- [ ] Validate external exchange on real profile and import first reviewed translation batch.
+- [x] External JSONL round trip succeeded on the original three mods: 8,270 new rows, 8,276 compiled identities; user confirmed partial in-game translations for all three.
+- [x] 51-mod profile scan completed: 60,957 review rows, 476 conflict rows, 19 technical rows.
+- [x] Implement preview-first exact translation reuse and opt-in same-context compact exchange.
+- [ ] Validate new optimization tests and translate full profile.
 - [ ] Automatic Steam libraries/modlist discovery and update detection.
 - [ ] Improve coverage and filter false positives using real samples.
 

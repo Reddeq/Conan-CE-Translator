@@ -56,3 +56,7 @@ See [translation proposals](docs/AUTO_TRANSLATION.md) for offline request planni
 ## External translation (Codex)
 
 Use [offline JSONL exchange](docs/EXTERNAL_TRANSLATION.md) to export pending strings with glossary/context, edit only translation in an external tool, validate and import without overwriting existing translations. No API required.
+
+## Large profile optimization
+
+See [compact translation](docs/COMPACT_TRANSLATION.md) for tm-reuse and optional --group-repeats JSONL export. Exact official/shared identity reuse is preview-first; ordinary exchange remains available for context-sensitive strings.

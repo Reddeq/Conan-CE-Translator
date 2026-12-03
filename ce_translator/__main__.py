@@ -15,6 +15,8 @@ from .memory import sync_snapshot, export_csv, import_csv, status
 from .glossary import extract_glossary
 from .translate import translate
 from .exchange import export_exchange, import_exchange
+from .compact import export_compact
+from .reuse import reuse
 
 FIELDS = ["mod_id", "asset", "namespace", "key", "source", "method", "offset", "translation"]
 
@@ -133,12 +135,18 @@ def main():
     p.add_argument("output", type=Path)
     p.add_argument("--mod-id", help="only this Workshop mod")
     p.add_argument("--limit", type=int, default=0, help="runtime identities; 0 means all")
-    p.set_defaults(run=lambda a: export_exchange(a.database,a.glossary,a.output,a.mod_id,a.limit))
+    p.add_argument("--group-repeats", action="store_true", help="group identical longer texts within one mod and namespace (v2 JSONL)")
+    p.set_defaults(run=lambda a: (export_compact if a.group_repeats else export_exchange)(a.database,a.glossary,a.output,a.mod_id,a.limit))
     p = commands.add_parser("import-translation", help="validate and import external JSONL translations without overwriting existing entries")
     p.add_argument("database", type=Path)
     p.add_argument("input", type=Path)
     p.add_argument("--check", action="store_true", help="validate only; roll back all changes")
     p.set_defaults(run=lambda a: import_exchange(a.database,a.input,a.check))
+    p = commands.add_parser("tm-reuse", help="preview or fill exact official/shared-identity translations")
+    p.add_argument("database", type=Path)
+    p.add_argument("pairs", type=Path, help="official glossary pairs.csv (with namespace and key)")
+    p.add_argument("--apply", action="store_true", help="fill pending records; default is preview")
+    p.set_defaults(run=lambda a: reuse(a.database,a.pairs,a.apply))
     args = parser.parse_args()
     try:
         return args.run(args)
