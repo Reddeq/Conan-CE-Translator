@@ -15,7 +15,7 @@ class ExtractionTests(unittest.TestCase):
             calls = []
             def fake_run(cmd, **kwargs):
                 calls.append(cmd)
-                if Path(cmd[0]) == repak:
+                if Path(cmd[0]).samefile(repak):
                     outer = Path(cmd[cmd.index("-o")+1])
                     self.assertTrue(outer.is_absolute())
                     self.assertTrue(outer.parent.is_dir())
@@ -23,6 +23,7 @@ class ExtractionTests(unittest.TestCase):
                     for platform in ("Windows", "WindowsServer", "LinuxServer"):
                         (outer / f"sample-{platform}.utoc").touch()
                 else:
+                    self.assertTrue(Path(cmd[0]).samefile(retoc))
                     self.assertEqual(Path(cmd[2]).name, "sample-Windows.utoc")
                     dst = Path(cmd[3])
                     dst.mkdir()

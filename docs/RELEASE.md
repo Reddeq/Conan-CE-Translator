@@ -1,6 +1,6 @@
 # Windows portable builds
 
-The workflow **Windows portable release** supports manual runs (download the artifact, no release) and pushes of version tags v*. A tagged successful build creates a draft GitHub Release with a ZIP and SHA-256 file. Existing releases are never overwritten by the workflow. Review the draft, validate the extracted archive on a clean Windows machine with Conan Exiles installed, check notices and licensing, then publish manually.
+The workflow **Windows portable release** supports manual runs and changes to code, tests, packaging or the workflow on main (download the artifact, no release), plus pushes of version tags v*. A tagged successful build creates a draft GitHub Release with a ZIP and SHA-256 file. Existing releases are never overwritten by the workflow. Review the draft, validate the extracted archive on a clean Windows machine with Conan Exiles installed, check notices and licensing, then publish manually.
 
 The build runs the full unit suite, packages two entry points (windowed GUI and console CLI) sharing one PyInstaller runtime, downloads exact upstream x64 repak/retoc releases with pinned SHA-256, collects available license notices, and smoke-tests Tcl, SQLite, CityHash, tool version commands, v3 compilation and hashes. The game and Oodle are excluded. This does not exercise actual Oodle decompression or game compatibility on CI. No code signing or installer yet.
 
