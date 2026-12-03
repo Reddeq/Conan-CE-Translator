@@ -27,6 +27,8 @@
 - [x] Glossary extraction validated on installed game PAK; 18/18 targets, 81,713 matched entries, 36/36 tests.
 - [x] Implement contextual glossary hints, local request planning, configurable chat provider, review CSV.
 - [ ] Run new translation tests and test first provider batch; review linguistic quality.
+- [x] Implement offline JSONL exchange for external translators, stable IDs and transactional import/check.
+- [ ] Validate external exchange on real profile and import first reviewed translation batch.
 - [ ] Automatic Steam libraries/modlist discovery and update detection.
 - [ ] Improve coverage and filter false positives using real samples.
 

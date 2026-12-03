@@ -14,6 +14,7 @@ from .batch import run_batch
 from .memory import sync_snapshot, export_csv, import_csv, status
 from .glossary import extract_glossary
 from .translate import translate
+from .exchange import export_exchange, import_exchange
 
 FIELDS = ["mod_id", "asset", "namespace", "key", "source", "method", "offset", "translation"]
 
@@ -126,6 +127,18 @@ def main():
     p.add_argument("--base-url", help="OpenAI-compatible API base, typically ending in /v1")
     p.add_argument("--model")
     p.set_defaults(run=lambda a: translate(a.database,a.glossary,a.output,a.mod_id,a.limit,a.batch_size,a.dry_run,a.base_url,a.model))
+    p = commands.add_parser("export-translation", help="export pending texts and glossary hints as editable JSONL for an external translator")
+    p.add_argument("database", type=Path)
+    p.add_argument("glossary", type=Path)
+    p.add_argument("output", type=Path)
+    p.add_argument("--mod-id", help="only this Workshop mod")
+    p.add_argument("--limit", type=int, default=0, help="runtime identities; 0 means all")
+    p.set_defaults(run=lambda a: export_exchange(a.database,a.glossary,a.output,a.mod_id,a.limit))
+    p = commands.add_parser("import-translation", help="validate and import external JSONL translations without overwriting existing entries")
+    p.add_argument("database", type=Path)
+    p.add_argument("input", type=Path)
+    p.add_argument("--check", action="store_true", help="validate only; roll back all changes")
+    p.set_defaults(run=lambda a: import_exchange(a.database,a.input,a.check))
     args = parser.parse_args()
     try:
         return args.run(args)

@@ -52,3 +52,7 @@ See [glossary extraction](docs/GLOSSARY.md). The new glossary command reads pair
 ## Automatic translation proposals
 
 See [translation proposals](docs/AUTO_TRANSLATION.md) for offline request planning and configurable OpenAI-compatible API translation. Glossary extraction passed on the installed game (18 targets, 81,713 matched entries, 33,952 distinct sources; 36/36 tests). New provider tests require local validation; review output before importing.
+
+## External translation (Codex)
+
+Use [offline JSONL exchange](docs/EXTERNAL_TRANSLATION.md) to export pending strings with glossary/context, edit only translation in an external tool, validate and import without overwriting existing translations. No API required.
