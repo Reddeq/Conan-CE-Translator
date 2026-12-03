@@ -22,7 +22,9 @@
 - [x] Batch extraction from explicit Workshop root, profile or all numeric Workshop directories; collision and technical-path reports.
 - [x] Batch tests passed (23/23 overall); profile scan complete.
 - [x] Implement SQLite snapshot memory, import/export, exact-source version history.
-- [ ] Run new memory tests and import real catalog.
+- [x] 30/30 tests passed; 8278 active rows imported, 8 demo translations preserved.
+- [x] Implement base-game EN/RU LocRes pairing and reference glossary extraction.
+- [ ] Validate glossary against real game PAK; integrate contextual glossary suggestions and translation provider.
 - [ ] Automatic Steam libraries/modlist discovery and update detection.
 - [ ] Improve coverage and filter false positives using real samples.
 

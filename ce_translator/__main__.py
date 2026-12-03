@@ -12,6 +12,7 @@ from .localization import prepare
 from .locres import compile_csv, check_hashes
 from .batch import run_batch
 from .memory import sync_snapshot, export_csv, import_csv, status
+from .glossary import extract_glossary
 
 FIELDS = ["mod_id", "asset", "namespace", "key", "source", "method", "offset", "translation"]
 
@@ -108,6 +109,11 @@ def main():
     p.add_argument("database", type=Path)
     p.add_argument("input", type=Path)
     p.set_defaults(run=lambda a: import_csv(a.database, a.input))
+    p = commands.add_parser("glossary", help="extract aligned English/Russian base-game LocRes pairs")
+    p.add_argument("pak", type=Path)
+    p.add_argument("output", type=Path)
+    p.add_argument("--repak", type=Path, default=Path("tools/repak/repak.exe"))
+    p.set_defaults(run=lambda a: extract_glossary(a.pak, a.output, a.repak))
     args = parser.parse_args()
     try:
         return args.run(args)

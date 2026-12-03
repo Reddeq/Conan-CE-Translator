@@ -44,3 +44,7 @@ Native demo in-game success confirmed 2026-12-03; broader runtime and multiplaye
 ## SQLite translation memory
 
 See [translation memory](docs/TRANSLATION_MEMORY.md) for tm-sync, tm-status, tm-export and tm-import. This preserves exact-source translations across complete batch snapshots. The 2026-12-03 batch test passed for all three Isekai Exiles mods (23/23 existing tests); new memory tests still need local validation.
+
+## Base-game reference glossary
+
+See [glossary extraction](docs/GLOSSARY.md). The new glossary command reads paired EN/RU resources from a local game PAK, preserving identity and filtering source CRC mismatches. Output stays local. Memory tests passed 30/30 on Windows; new glossary tests require validation.
