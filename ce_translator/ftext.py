@@ -9,7 +9,7 @@ GUID = rb"[0-9A-Fa-f]{32}"
 KEY = rb"(?:" + GUID + rb"|[A-Za-z][A-Za-z0-9_]{2,100}_[A-Za-z0-9_]{1,100})"
 SERIAL = re.compile(rb"(" + KEY + rb")\x00")
 BYTECODE = re.compile(rb"\x29\x01\x1f([^\x00]{1,8192})\x00\x1f(" + KEY + rb")\x00\x1f([^\x00]{0,255})\x00")
-ASSET_SUFFIXES = {".uasset", ".uexp", ".uheader"}
+ASSET_SUFFIXES = {".uasset", ".uexp", ".uheader", ".umap"}
 
 @dataclass(frozen=True)
 class Entry:
@@ -83,6 +83,12 @@ def scan_bytes(data: bytes, asset: str):
             continue
         if readable(src) and (not ns or readable(ns)):
             yield Entry(asset, ns, m.group(2).decode("ascii"), src, "blueprint", m.start())
+
+# Deliberately narrow and opt-in: never discard names/descriptions by length.
+OBJECT_PATH = re.compile(r"^/(?:[A-Za-z0-9_]+/)+[A-Za-z0-9_]+\.[A-Za-z0-9_]+(?::[A-Za-z0-9_.]+)?$")
+
+def technical_path(source: str) -> bool:
+    return bool(OBJECT_PATH.fullmatch(source.strip()))
 
 def scan_folder(root: Path):
     for path in sorted(root.rglob("*")):

@@ -4,14 +4,16 @@ Experimental CLI for creating a shared Russian localization for Conan Exiles Enh
 
 ## Stage 0–1 prototype
 
-Requires Python 3.11+ (standard library). For archive extraction, supply your own repak and Enhanced DevKit UnrealPak executables. No bundled game assets or binaries.
+Requires Python 3.11+ (standard library). For archive extraction, install repak 0.2.3 and retoc 0.1.5 under tools/repak and tools/retoc (or pass explicit executable paths). Enhanced DevKit UnrealPak is an optional alternative. Keep tools/ out of Git (local ignore). No bundled game assets or binaries.
 
 ```powershell
 python -m ce_translator discover "D:\SteamLibrary\steamapps\workshop\content\440900" --profile profiles/isekai-exiles.json
-python -m ce_translator unpack "D:\mods\Example.pak" work/example --repak "D:\tools\repak.exe" --unrealpak "D:\DevKit\Engine\Binaries\Win64\UnrealPak.exe"
-python -m ce_translator scan work/example work/example.csv --mod-id 3723450478
+python -m ce_translator unpack "D:\mods\Example.pak" work/example
+python -m ce_translator scan work/example work/example.csv --mod-id 3723450478 --skip-technical
 python -m unittest discover -s tests -v
 ```
+
+Manual test on 2026-12-03: repak and retoc successfully unpacked Crawling Chaos (Workshop 3723450478), yielding 726 files; the original scanner found 484 distinct source candidates and 773 empty-namespace records. These counts are not verified translation coverage. The integrated wrapper and updated scanner require local regression testing.
 
 The scanner exports candidate FText records (including Blueprint literals), not a guaranteed complete list. Edit the translation column, preserve source/namespace/key exactly, then:
 

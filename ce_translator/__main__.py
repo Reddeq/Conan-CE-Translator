@@ -3,10 +3,10 @@ import csv
 import json
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 from dataclasses import asdict
-from .ftext import scan_folder
+from .ftext import scan_folder, technical_path
+from .extraction import extract_mod
 from .localization import prepare
 
 FIELDS = ["mod_id", "asset", "namespace", "key", "source", "method", "offset", "translation"]
@@ -24,27 +24,7 @@ def discover(args):
     return 0
 
 def unpack(args):
-    pak = args.pak.resolve(strict=True)
-    repak = args.repak.resolve(strict=True)
-    unrealpak = args.unrealpak.resolve(strict=True)
-    out = args.output.resolve()
-    # Do not overwrite an existing destination or write to the game's archives.
-    if out.exists():
-        raise ValueError(f"Output must not exist: {out}")
-    if not pak.is_file() or pak.suffix.lower() != ".pak":
-        raise ValueError("Expected a .pak file")
-    with tempfile.TemporaryDirectory(prefix="ce-translator-") as tmp:
-        outer = Path(tmp) / "outer"
-        subprocess.run([str(repak), "unpack", "-q", "-s", "../../../ConanSandbox/Mods/", "-o", str(outer), str(pak)], check=True)
-        containers = sorted(outer.rglob("*-Windows.utoc"))
-        if not containers:
-            raise ValueError("No Enhanced Windows IoStore containers found")
-        out.mkdir(parents=True, exist_ok=False)
-        for index, container in enumerate(containers):
-            dst = out / f"container-{index}"
-            dst.mkdir()
-            subprocess.run([str(unrealpak), str(container), "-Extract", str(dst), "-Filter=*.uasset"], check=True)
-        print(f"Extracted {len(containers)} container(s) to {out}")
+    extract_mod(args.pak, args.output, args.repak, args.retoc, args.unrealpak)
     return 0
 
 def scan(args):
@@ -56,6 +36,8 @@ def scan(args):
         writer = csv.DictWriter(stream, fieldnames=FIELDS)
         writer.writeheader()
         for entry in scan_folder(args.root):
+            if args.skip_technical and technical_path(entry.source):
+                continue
             writer.writerow(dict(mod_id=args.mod_id, **asdict(entry), translation=""))
             count += 1
     print(f"{count} candidate(s); review before translation")
@@ -71,13 +53,16 @@ def main():
     p = commands.add_parser("unpack")
     p.add_argument("pak", type=Path)
     p.add_argument("output", type=Path)
-    p.add_argument("--repak", type=Path, required=True)
-    p.add_argument("--unrealpak", type=Path, required=True)
+    p.add_argument("--repak", type=Path, default=Path("tools/repak/repak.exe"))
+    backend = p.add_mutually_exclusive_group()
+    backend.add_argument("--retoc", type=Path, default=None)
+    backend.add_argument("--unrealpak", type=Path, default=None)
     p.set_defaults(run=unpack)
     p = commands.add_parser("scan")
     p.add_argument("root", type=Path)
     p.add_argument("output", type=Path)
     p.add_argument("--mod-id", required=True)
+    p.add_argument("--skip-technical", action="store_true", help="omit obvious Unreal object paths")
     p.set_defaults(run=scan)
     p = commands.add_parser("prepare")
     p.add_argument("inputs", type=Path, nargs="+")
