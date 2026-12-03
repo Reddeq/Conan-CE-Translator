@@ -2,7 +2,8 @@
 
 ## Stage 0 — proof of concept
 - [x] Record prior art and technical constraints.
-- [ ] Compile a small Game.locres using matching Enhanced DevKit.
+- [x] Compile a small Game.locres natively without DevKit; screenshot confirms translated Grimoire in-game (2026-12-03).
+- [ ] Optional DevKit comparison/fallback (not required for proven demo).
 - [ ] Verify single-player and a normal multiplayer connection with BattlEye.
 - [ ] Verify rollback and no vanilla localization regression.
 
@@ -13,9 +14,13 @@
 - [x] Original 9 synthetic tests passed on Windows.
 - [x] Manual repak + retoc extraction and original scanner validated on Crawling Chaos.
 - [x] Integrate retoc as default, add optional object-path filter and map scanning.
-- [ ] Run new wrapper tests on Windows and validate other server mods.
+- [x] 18/18 tests passed on Windows; Crawling Chaos demo works in-game.
+- [ ] Validate other server mods.
 - [x] Implement experimental native LocRes v1/v3 and LocMeta v2 writer.
-- [ ] Validate native LocRes writer against a trusted game/DevKit reference; keep DevKit fallback.
+- [x] Verify v3 key/namespace hashes against independent Krinik resource: 54,460 checked, zero mismatches.
+- [ ] Validate all source CRCs and broader runtime coverage.
+- [x] Batch extraction from explicit Workshop root, profile or all numeric Workshop directories; collision and technical-path reports.
+- [ ] Run batch tests and validate against the server profile.
 - [ ] Automatic Steam libraries/modlist discovery and update detection.
 - [ ] Improve coverage and filter false positives using real samples.
 

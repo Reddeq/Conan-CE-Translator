@@ -8,3 +8,7 @@ User-reported Windows test, Crawling Chaos, Workshop ID 3723450478.
 - These are candidate counts, not a coverage measurement; no LocRes compilation or in-game test yet.
 
 Do not publish proprietary extracted assets or full source-text inventories. Use trusted local Workshop archives.
+
+## Native localization experiment — 2026-12-03
+
+User-reported test on Windows: CPython 3.12.16 with cityhash 0.4.10, 18/18 unit tests passed. Native v3 demo compiled 8 entries for 6 unique sources; Russian resource 736 bytes. Self-check: 9 hashes, zero mismatches. Independent Krinik resource: 54,460 namespace/key hashes, zero mismatches. The user's screenshot shows “Гримуар колдуна” in the item tooltip after installing the generated Game target. This confirms end-to-end translation of at least one mod text without DevKit or UE4SS. Full coverage, game locale regression, and whether the screenshot came from a BattlEye-protected session are unverified.

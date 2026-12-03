@@ -9,6 +9,7 @@ from .ftext import scan_folder, technical_path
 from .extraction import extract_mod
 from .localization import prepare
 from .locres import compile_csv, check_hashes
+from .batch import run_batch
 
 FIELDS = ["mod_id", "asset", "namespace", "key", "source", "method", "offset", "translation"]
 
@@ -78,6 +79,16 @@ def main():
     p = commands.add_parser("check-hashes", help="compare v3 key hashes against an existing resource")
     p.add_argument("resource", type=Path)
     p.set_defaults(run=lambda a: check_hashes(a.resource))
+    p = commands.add_parser("batch", help="extract and catalog installed Workshop mods")
+    p.add_argument("root", type=Path)
+    p.add_argument("output", type=Path)
+    p.add_argument("--profile", type=Path, help="if omitted, scan all numeric Workshop directories")
+    p.add_argument("--repak", type=Path, default=Path("tools/repak/repak.exe"))
+    backend = p.add_mutually_exclusive_group()
+    backend.add_argument("--retoc", type=Path)
+    backend.add_argument("--unrealpak", type=Path)
+    p.add_argument("--keep-assets", action="store_true", help="retain unpacked assets for debugging")
+    p.set_defaults(run=lambda a: run_batch(a.root, a.output, a.profile, a.repak, a.retoc, a.unrealpak, a.keep_assets))
     args = parser.parse_args()
     try:
         return args.run(args)
