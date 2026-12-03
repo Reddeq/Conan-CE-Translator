@@ -8,6 +8,7 @@ from dataclasses import asdict
 from .ftext import scan_folder, technical_path
 from .extraction import extract_mod
 from .localization import prepare
+from .locres import compile_csv, check_hashes
 
 FIELDS = ["mod_id", "asset", "namespace", "key", "source", "method", "offset", "translation"]
 
@@ -68,6 +69,15 @@ def main():
     p.add_argument("inputs", type=Path, nargs="+")
     p.add_argument("output", type=Path)
     p.set_defaults(run=lambda a: prepare(a.inputs, a.output))
+    p = commands.add_parser("compile", help="experimental native LocRes writer")
+    p.add_argument("inputs", type=Path, nargs="+")
+    p.add_argument("output", type=Path)
+    p.add_argument("--version", type=int, choices=[1, 3], default=3)
+    p.add_argument("--demo", action="store_true", help="Crawling Chaos: six exact source strings; ignore CSV translations")
+    p.set_defaults(run=lambda a: compile_csv(a.inputs, a.output, a.version, a.demo))
+    p = commands.add_parser("check-hashes", help="compare v3 key hashes against an existing resource")
+    p.add_argument("resource", type=Path)
+    p.set_defaults(run=lambda a: check_hashes(a.resource))
     args = parser.parse_args()
     try:
         return args.run(args)

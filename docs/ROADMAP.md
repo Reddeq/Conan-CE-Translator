@@ -14,6 +14,7 @@
 - [x] Manual repak + retoc extraction and original scanner validated on Crawling Chaos.
 - [x] Integrate retoc as default, add optional object-path filter and map scanning.
 - [ ] Run new wrapper tests on Windows and validate other server mods.
+- [x] Implement experimental native LocRes v1/v3 and LocMeta v2 writer.
 - [ ] Validate native LocRes writer against a trusted game/DevKit reference; keep DevKit fallback.
 - [ ] Automatic Steam libraries/modlist discovery and update detection.
 - [ ] Improve coverage and filter false positives using real samples.

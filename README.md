@@ -23,6 +23,10 @@ python -m ce_translator prepare work/example.csv work/loc
 
 The prepare command generates an English and Russian archive, manifest, and GatherText config for a small proof of concept. It deliberately rejects translated entries with nonempty namespaces until the namespace structure is validated against the kit. Use a fresh output directory. See [PoC instructions](docs/POC.md).
 
-The tool does not yet compile or install a LocRes automatically. The extracted candidates and generated files require validation against real game assets and a local DevKit. Multiplayer, BattlEye and Workshop delivery are unverified.
+The original prepare command does not compile or install LocRes; an experimental native writer is now available (see below). The extracted candidates and generated files require validation against real game assets and a local DevKit. Multiplayer, BattlEye and Workshop delivery are unverified.
 
 [Roadmap](docs/ROADMAP.md) · [Research and attribution](docs/RESEARCH.md)
+
+## Experimental native compilation
+
+`python -m pip install cityhash` enables v3. See [native proof of concept](docs/NATIVE_POC.md) for the `compile` and `check-hashes` commands and isolated client testing. The DevKit prepare path remains available.
