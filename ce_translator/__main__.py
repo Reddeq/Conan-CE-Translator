@@ -17,6 +17,7 @@ from .translate import translate
 from .exchange import export_exchange, import_exchange
 from .compact import export_compact
 from .reuse import reuse
+from .runtime import application_root
 
 FIELDS = ["mod_id", "asset", "namespace", "key", "source", "method", "offset", "translation"]
 
@@ -52,6 +53,23 @@ def scan(args):
     print(f"{count} candidate(s); review before translation")
     return 0
 
+def runtime_check(args):
+    import tkinter
+    import cityhash
+    import tempfile
+    from .locres import key_hash
+    from .runtime import application_root, cli_command
+    tcl = tkinter.Tcl()
+    print("Tcl:", tcl.eval("info patchlevel"))
+    with sqlite3.connect(":memory:") as conn:
+        print("SQLite:", conn.execute("select sqlite_version()").fetchone()[0])
+    print("CityHash:", key_hash("RuntimeCheck"))
+    if getattr(sys,"frozen",False):
+        if not Path(cli_command("--help")[0]).is_file():
+            raise ValueError("Missing bundled CLI")
+    print("Runtime OK:", application_root())
+    return 0
+
 def launch_gui(args):
     from .gui import main as gui_main
     return gui_main()
@@ -66,7 +84,7 @@ def main():
     p = commands.add_parser("unpack")
     p.add_argument("pak", type=Path)
     p.add_argument("output", type=Path)
-    p.add_argument("--repak", type=Path, default=Path("tools/repak/repak.exe"))
+    p.add_argument("--repak", type=Path, default=(application_root() if getattr(sys,"frozen",False) else Path("."))/"tools/repak/repak.exe")
     backend = p.add_mutually_exclusive_group()
     backend.add_argument("--retoc", type=Path, default=None)
     backend.add_argument("--unrealpak", type=Path, default=None)
@@ -94,7 +112,7 @@ def main():
     p.add_argument("root", type=Path)
     p.add_argument("output", type=Path)
     p.add_argument("--profile", type=Path, help="if omitted, scan all numeric Workshop directories")
-    p.add_argument("--repak", type=Path, default=Path("tools/repak/repak.exe"))
+    p.add_argument("--repak", type=Path, default=(application_root() if getattr(sys,"frozen",False) else Path("."))/"tools/repak/repak.exe")
     backend = p.add_mutually_exclusive_group()
     backend.add_argument("--retoc", type=Path)
     backend.add_argument("--unrealpak", type=Path)
@@ -120,7 +138,7 @@ def main():
     p = commands.add_parser("glossary", help="extract aligned English/Russian base-game LocRes pairs")
     p.add_argument("pak", type=Path)
     p.add_argument("output", type=Path)
-    p.add_argument("--repak", type=Path, default=Path("tools/repak/repak.exe"))
+    p.add_argument("--repak", type=Path, default=(application_root() if getattr(sys,"frozen",False) else Path("."))/"tools/repak/repak.exe")
     p.set_defaults(run=lambda a: extract_glossary(a.pak, a.output, a.repak))
     p = commands.add_parser("translate", help="generate reviewed-import CSV proposals with a configurable chat API")
     p.add_argument("database", type=Path)
@@ -153,6 +171,8 @@ def main():
     p.set_defaults(run=lambda a: reuse(a.database,a.pairs,a.apply))
     p = commands.add_parser("gui", help="launch desktop frontend (Tkinter)")
     p.set_defaults(run=launch_gui)
+    p = commands.add_parser("runtime-check", help="check bundled Tcl, SQLite and CityHash runtime")
+    p.set_defaults(run=runtime_check)
     args = parser.parse_args()
     try:
         return args.run(args)

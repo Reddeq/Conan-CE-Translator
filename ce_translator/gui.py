@@ -11,9 +11,10 @@ import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 
 from .desktop import (load_modlist, unique_path, write_profile, database_stats,
-                      backup_db, steam_paths, package_release)
+                      backup_db, steam_paths, package_release, prepare_local_oodle)
+from .runtime import application_root, cli_command
 
-ROOT=Path(__file__).resolve().parents[1]
+ROOT=application_root()
 CONFIG=Path(os.environ.get("LOCALAPPDATA",str(Path.home()/".config")))/"ConanCETranslator"/"desktop.json"
 BG="#f4f6f9"
 INK="#172435"
@@ -311,7 +312,8 @@ class Desktop:
     def run_cli(self,*args):
         env=os.environ.copy()
         env["PYTHONIOENCODING"]="utf-8"
-        command=[sys.executable,"-u","-m","ce_translator",*map(str,args)]
+        env["PYTHONUNBUFFERED"]="1"
+        command=cli_command(*args)
         self.events.put(("log",subprocess.list2cmdline(command)))
         with subprocess.Popen(command,cwd=ROOT,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
                               text=True,encoding="utf-8",errors="replace",
@@ -420,8 +422,11 @@ class Desktop:
             profile=unique_path(ws,"profile",".json")
             output=unique_path(ws,"scan")
             keep=self.keep.get()
+            pak=self.path(self.pak) if self.pak.get().strip() else None
             write_profile(profile,ids)
             def job():
+                if getattr(sys,"frozen",False):
+                    prepare_local_oodle(pak,[repak,retoc])
                 self.run_cli("batch",root,output,"--profile",profile,"--repak",repak,"--retoc",retoc,*(["--keep-assets"] if keep else []))
                 self.backup(db,ws)
                 self.run_cli("tm-sync",db,output)
@@ -463,6 +468,8 @@ class Desktop:
             repak=self.path(self.repak,"file")
             out=unique_path(ws,"glossary")
             def job():
+                if getattr(sys,"frozen",False):
+                    prepare_local_oodle(pak,[repak])
                 self.run_cli("glossary",pak,out,"--repak",repak)
                 return out
             def done(result):

@@ -39,3 +39,6 @@
 
 ## Later
 SQLite translation memory, glossary, review and XLIFF; optional LLM translation; robust compilation and regression checks; reversible installer; Workshop feasibility study; GUI. Keep source identity, original text and translation separate.
+
+- [x] Add tag-driven Windows portable draft release workflow and manual artifact builds.
+- [ ] Verify first Actions run, frozen GUI and local Oodle extraction on Windows; complete license review and publish.

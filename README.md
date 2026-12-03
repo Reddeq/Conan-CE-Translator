@@ -63,4 +63,4 @@ See [compact translation](docs/COMPACT_TRANSLATION.md) for tm-reuse and optional
 
 ## Desktop preview
 
-Launch `python -m ce_translator gui` or `Launch Translator.bat` from the repository. See [desktop workflow](docs/DESKTOP.md) for the visual scan, translation and build workflow. Windows preview; existing CLI and database format remain unchanged. Requires Python/Tkinter, cityhash and the external extraction tools. No standalone binary yet.
+Launch `python -m ce_translator gui` or `Launch Translator.bat` from the repository. See [desktop workflow](docs/DESKTOP.md) for the visual scan, translation and build workflow. Windows preview; existing CLI and database format remain unchanged. Requires Python/Tkinter, cityhash and the external extraction tools. Portable Windows x64 build pipeline available; see [release workflow](docs/RELEASE.md).

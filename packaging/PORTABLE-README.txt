@@ -1,0 +1,22 @@
+Conan CE Translator - Windows x64 desktop preview
+
+1. Extract the entire ZIP into a writable folder.
+2. Run ConanCETranslator.exe. Do not move the EXE outside its folder.
+3. Select the Conan Exiles Enhanced installation, Workshop folder and modlist.
+   repak and retoc are included; do not install Python.
+4. Scan, extract glossary, export/import translation, build player ZIP.
+
+Game files and downloaded Workshop mods are required. No game assets,
+translations, user databases or proprietary Oodle DLLs are distributed.
+Before extraction, the GUI looks for oo2core_9_win64.dll in the selected
+installed game and copies it locally beside the extraction tools if needed.
+Compatibility of the installed DLL must be verified on a real game install.
+If missing, use a compatible library from your licensed installation.
+The upstream CLI tools may independently download Oodle if invoked manually
+without a local DLL; the GUI checks for the DLL before running them.
+
+The console executable ConanCETranslator-cli.exe supports the same CLI.
+External translation requires your chosen translation tool or API.
+EN-to-RU only at present. Preview software, not a coverage guarantee.
+See licenses/ and BUILD-INFO.txt for third-party notices and versions.
+The unsigned EXEs may trigger Windows reputation warnings.

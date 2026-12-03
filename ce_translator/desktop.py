@@ -140,3 +140,30 @@ def package_release(game_folder, output):
             output.unlink(missing_ok=True)
             raise
     return output
+
+
+def prepare_local_oodle(pak, tools):
+    """Use a locally installed Oodle 9 DLL, never download one ourselves.
+    The upstream loaders look for this exact filename beside their executables.
+    Only called by the frozen GUI before archive operations.
+    """
+    import shutil
+    name="oo2core_9_win64.dll"
+    missing=[Path(tool).resolve().parent/name for tool in tools
+             if not (Path(tool).resolve().parent/name).is_file()]
+    if not missing:
+        return
+    if pak is None or not Path(pak).is_file():
+        raise ValueError("Select the base game PAK to locate the installed Oodle 9 DLL.")
+    pak=Path(pak).resolve()
+    # Restrict searching to the selected game's installation, not an entire drive.
+    game=next((p for p in pak.parents if p.name.lower()=="conansandbox"),None)
+    if game is None:
+        raise ValueError("Base PAK must be inside the installed ConanSandbox folder.")
+    candidates=sorted(game.parent.rglob(name),key=lambda p:(len(p.parts),str(p)))
+    if not candidates:
+        raise ValueError(f"{name} not found in the selected game. Use a compatible local Oodle 9 library beside repak.exe and retoc.exe; do not download DLLs from unknown sources.")
+    for target in dict.fromkeys(missing):
+        # Never replace an already configured library or modify the game.
+        if not target.exists():
+            shutil.copyfile(candidates[0],target)

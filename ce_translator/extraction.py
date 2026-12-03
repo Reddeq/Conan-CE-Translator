@@ -3,7 +3,9 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-DEFAULT_RETOC = Path("tools/retoc/retoc.exe")
+import sys
+from .runtime import application_root
+DEFAULT_RETOC = (application_root() if getattr(sys,"frozen",False) else Path("."))/"tools/retoc/retoc.exe"
 
 def extract_mod(pak: Path, output: Path, repak: Path, retoc=None, unrealpak=None):
     if retoc is not None and unrealpak is not None:
