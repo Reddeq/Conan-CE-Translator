@@ -1,5 +1,7 @@
 # Conan CE Translator
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 Experimental CLI for creating a shared Russian localization for Conan Exiles Enhanced mods. Original mod archives remain untouched. No UE4SS or runtime injection.
 
 ## Stage 0–1 prototype
@@ -64,3 +66,7 @@ See [compact translation](docs/COMPACT_TRANSLATION.md) for tm-reuse and optional
 ## Desktop preview
 
 Launch `python -m ce_translator gui` or `Launch Translator.bat` from the repository. See [desktop workflow](docs/DESKTOP.md) for the visual scan, translation and build workflow. Windows preview; existing CLI and database format remain unchanged. Requires Python/Tkinter, cityhash and the external extraction tools. Portable Windows x64 build pipeline available; see [release workflow](docs/RELEASE.md).
+
+## License and credits
+
+Copyright (c) 2026 [Reddeq](https://github.com/Reddeq). The original program is licensed under the [MIT License](LICENSE): use, modify and redistribute it freely, including commercially, provided the copyright and permission notice are retained. See [credits and third-party notices](NOTICE.md) for the research that made this project possible, dependency licenses and the distinction between the software and generated game translations.

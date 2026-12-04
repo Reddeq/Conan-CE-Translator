@@ -12,7 +12,7 @@ python -m unittest discover -s tests -v
 python packaging/build_windows.py --version v0.1.0-beta.1
 ```
 
-Output: release-out/ (must not already exist). Use a clean checkout. The GUI preflights a local Oodle 9 DLL from the selected game install, but matching and runtime compatibility must be tested. The bundled upstream CLIs themselves retain their upstream download fallback when invoked directly. The package is unsigned. Complete third-party transitive license audit and select the project's own license before public distribution; the supplied notices are a starting point, not a legal clearance.
+Output: release-out/ (must not already exist). Use a clean checkout. The GUI preflights a local Oodle 9 DLL from the selected game install, but matching and runtime compatibility must be tested. The bundled upstream CLIs themselves retain their upstream download fallback when invoked directly. The package is unsigned. The project's own code is licensed under [MIT](../LICENSE). The ZIP must contain LICENSE and NOTICE.md as well as available third-party license files. Complete the third-party transitive license audit before public distribution; the supplied notices are a starting point, not a legal clearance.
 
 After a successful manual build and review, tag the desired commit:
 

@@ -123,9 +123,9 @@ def main():
         (bundle/"BUILD-INFO.txt").write_text(f"Version: {version}\nPython: {sys.version}\nrepak: 0.2.3\nretoc: 0.1.5\n"+
             subprocess.check_output([sys.executable,"-m","pip","freeze"],text=True),encoding="utf-8")
         shutil.copy2(ROOT/"packaging/PORTABLE-README.txt",bundle/"README.txt")
-        for path in (ROOT/"LICENSE",ROOT/"LICENSE.md",ROOT/"LICENSE.txt"):
-            if path.is_file():
-                shutil.copy2(path,bundle/path.name)
+        # Required project license and acknowledgements in every release.
+        for name in ("LICENSE","NOTICE.md"):
+            shutil.copy2(ROOT/name,bundle/name)
         smoke(bundle)
         if any(p.name.lower().startswith(("oo2core","liboo2core")) for p in bundle.rglob("*")):
             raise ValueError("Unexpected Oodle binary in distribution")

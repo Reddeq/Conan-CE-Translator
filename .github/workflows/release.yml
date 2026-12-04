@@ -10,6 +10,8 @@ on:
       - 'packaging/**'
       - 'ce_translator/**'
       - 'tests/**'
+      - 'LICENSE'
+      - 'NOTICE.md'
     tags:
       - 'v*'
 
