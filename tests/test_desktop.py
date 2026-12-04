@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 import zipfile
-from ce_translator.desktop import load_modlist,write_profile,database_stats,backup_db,package_release
+from ce_translator.desktop import load_modlist,write_profile,database_stats,backup_db,package_release,create_memory
 from ce_translator.memory import database
 
 class DesktopTests(unittest.TestCase):
@@ -61,3 +61,21 @@ class DesktopTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             package_release(game,archive)
         self.assertFalse(archive.exists())
+
+    def test_create_memory(self):
+        path=self.root/"new.sqlite"
+        self.assertEqual(create_memory(path),path.resolve())
+        self.assertEqual(database_stats(path),([],0))
+        with database(path) as conn:
+            self.assertEqual(conn.execute("PRAGMA user_version").fetchone()[0],1)
+            conn.execute("INSERT INTO strings(mod_id,namespace,key,source,asset,method,offset,translation) VALUES('1','','K','Hello','a','serialized',0,'Привет')")
+        with self.assertRaises(FileExistsError):
+            create_memory(path)
+        self.assertEqual(database_stats(path),([("1",1,1)],0))
+
+    def test_create_memory_preserves_unrelated_file(self):
+        path=self.root/"existing.sqlite"
+        path.write_bytes(b"do not replace")
+        with self.assertRaises(FileExistsError):
+            create_memory(path)
+        self.assertEqual(path.read_bytes(),b"do not replace")

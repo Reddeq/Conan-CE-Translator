@@ -11,7 +11,7 @@ import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 
 from .desktop import (load_modlist, unique_path, write_profile, database_stats,
-                      backup_db, steam_paths, package_release, prepare_local_oodle)
+                      backup_db, steam_paths, package_release, prepare_local_oodle, create_memory)
 from .runtime import application_root, cli_command
 
 ROOT=application_root()
@@ -160,7 +160,33 @@ class Desktop:
                 if var is self.db:
                     self.refresh()
                 self.save_config()
-        self.button(page,"Browse…",browse,row=row,column=2,sticky="ew",padx=(8,0),pady=3)
+        if var is self.db:
+            buttons=ttk.Frame(page)
+            buttons.grid(row=row,column=2,sticky="ew",padx=(8,0),pady=3)
+            self.button(buttons,"Open…",browse,row=0,column=0,padx=(0,5))
+            self.button(buttons,"New…",self.new_database,row=0,column=1)
+        else:
+            self.button(page,"Browse…",browse,row=row,column=2,sticky="ew",padx=(8,0),pady=3)
+
+    def new_database(self):
+        def action():
+            folder=self.workspace()
+            result=filedialog.asksaveasfilename(
+                parent=self.root,title="Create new translation database",
+                initialdir=str(folder),initialfile="translation.sqlite",
+                defaultextension=".sqlite",
+                filetypes=[("SQLite database","*.sqlite"),("All files","*.*")])
+            if not result:
+                return
+            path=create_memory(Path(result))
+            self.db.set(str(path))
+            self.refresh()
+            self.save_config()
+            self.append(f"Created empty translation database: {path}")
+            messagebox.showinfo("Database created",
+                "New empty database created. Select a modlist and run Scan & update database.",
+                parent=self.root)
+        self.guard(action)
 
     def setup_tab(self,p):
         ttk.Label(p,text="Select an existing project or start a new one",style="Heading.TLabel").grid(row=0,column=0,columnspan=3,sticky="w",pady=(0,6))
@@ -183,7 +209,7 @@ class Desktop:
         actions.grid(row=9,column=0,columnspan=3,sticky="ew",pady=(6,0))
         self.button(actions,"Scan & update database",self.scan,True,row=0,column=0,padx=(0,8))
         self.button(actions,"Import existing scan",self.sync_existing,row=0,column=1,padx=(0,8))
-        ttk.Label(p,text="Only the selected modlist is scanned. Existing translations are preserved; backups are automatic.",style="Muted.TLabel",wraplength=790).grid(row=10,column=0,columnspan=3,sticky="w",pady=(8,0))
+        ttk.Label(p,text="Open an existing database or use New to create an empty one. Only the selected modlist is scanned; existing translations are preserved.",style="Muted.TLabel",wraplength=790).grid(row=10,column=0,columnspan=3,sticky="w",pady=(8,0))
 
     def translation_tab(self,p):
         ttk.Label(p,text="Official terminology",style="Heading.TLabel").grid(row=0,column=0,columnspan=3,sticky="w")

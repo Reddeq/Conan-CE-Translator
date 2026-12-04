@@ -167,3 +167,18 @@ def prepare_local_oodle(pak, tools):
         # Never replace an already configured library or modify the game.
         if not target.exists():
             shutil.copyfile(candidates[0],target)
+
+def create_memory(path):
+    """Create an empty, valid translation memory without overwriting any file."""
+    from .memory import database
+    path=Path(path).expanduser().resolve()
+    # Reserve the filename exclusively before letting SQLite initialize it.
+    with path.open("xb"):
+        pass
+    try:
+        with database(path,create=True):
+            pass
+    except Exception:
+        path.unlink(missing_ok=True)
+        raise
+    return path

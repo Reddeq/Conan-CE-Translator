@@ -8,7 +8,7 @@ Install Python 3.12 with Tcl/Tk, cityhash, repak and retoc as described in READM
 
 ## Workflow
 
-1. **Project & scan**: choose a writable project folder, SQLite path (type a new path or browse an existing one), server modlist TXT or JSON profile, Workshop root and tools. Detect Steam attempts to read Steam library configuration on Windows; check manually if needed. Scan & update uses only the listed IDs and syncs only after the scan succeeds. Import existing scan reuses a complete report. A change to profile that removes active mods requires confirmation.
+1. **Project & scan**: choose a writable project folder, translation database (Open… selects an existing SQLite file; New… opens a save dialog in the project folder and creates an empty database without overwriting files), server modlist TXT or JSON profile, Workshop root and tools. Detect Steam attempts to read Steam library configuration on Windows; check manually if needed. Scan & update uses only the listed IDs and syncs only after the scan succeeds. Import existing scan reuses a complete report. A change to profile that removes active mods requires confirmation.
 2. **Translate**: choose an existing glossary folder or extract one from the base game PAK. Preview/apply exact matches, export pending JSONL (optionally grouped), copy translator instructions, then validate and explicitly confirm import. Existing translations are protected.
 3. **Build & share**: create a fresh release folder with ready.csv, Game resources, and player ZIP. Both LocRes key hash tables are checked before ZIP creation. ZIP contains only the three required resources plus README.txt, never SQLite or source CSV. Partial builds require confirmation. Test in game and review licensing before publication.
 
