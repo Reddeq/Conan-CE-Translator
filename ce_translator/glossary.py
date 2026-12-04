@@ -6,6 +6,7 @@ from pathlib import Path, PurePosixPath
 import struct
 import subprocess
 from .locres import RES_MAGIC, source_hash
+from .languages import culture
 
 class Reader:
     def __init__(self, data, pos=0, end=None):
@@ -86,8 +87,9 @@ def read_locres(data):
         raise ValueError("LocRes entry count/offset mismatch")
     return entries
 
-def match_resources(paths):
+def match_resources(paths, target_language="ru"):
     """Pair same target/path, varying only the culture directory."""
+    target_language=culture(target_language)
     groups = defaultdict(dict)
     for path in paths:
         parts = PurePosixPath(path.replace("\\", "/")).parts
@@ -95,13 +97,14 @@ def match_resources(paths):
             continue
         if any(p in (".","..") for p in parts) or not parts[-1].lower().endswith(".locres"):
             continue
-        culture = parts[-2].lower()
-        if culture not in ("en", "ru"):
+        language = parts[-2].lower()
+        if language not in ("en", target_language.lower()):
             continue
+        language = "en" if language=="en" else target_language
         target = "/".join((*parts[3:-2], parts[-1]))
-        if culture in groups[target] and groups[target][culture] != path:
-            raise ValueError(f"Duplicate culture resource: {target}/{culture}")
-        groups[target][culture] = path
+        if language in groups[target] and groups[target][language] != path:
+            raise ValueError(f"Duplicate culture resource: {target}/{language}")
+        groups[target][language] = path
     return dict(groups)
 
 def pair_entries(target, en, ru):
@@ -138,7 +141,8 @@ def write_rows(path, rows, fields):
         writer.writeheader()
         writer.writerows(rows)
 
-def extract_glossary(pak: Path, output: Path, repak: Path):
+def extract_glossary(pak: Path, output: Path, repak: Path, target_language="ru"):
+    language=culture(target_language)
     pak, repak = pak.resolve(strict=True), repak.resolve(strict=True)
     if not pak.is_file() or pak.suffix.lower() != ".pak":
         raise ValueError("Expected base game PAK file")
@@ -146,21 +150,23 @@ def extract_glossary(pak: Path, output: Path, repak: Path):
         raise ValueError(f"Output must not exist: {output}")
     result = subprocess.run([str(repak),"list",str(pak)], check=True, stdout=subprocess.PIPE)
     paths = result.stdout.decode("utf-8-sig").splitlines()
-    groups = match_resources(paths)
-    if not any(set(g)=={"en","ru"} for g in groups.values()):
-        raise ValueError("No matching English/Russian game LocRes pairs in this PAK")
+    groups = match_resources(paths,language)
+    if not any(set(g)=={"en",language} for g in groups.values()):
+        raise ValueError(f"No matching English/{language} game LocRes pairs in this PAK")
     rows, reports = [], []
     for target, group in sorted(groups.items()):
         report = {"target":target}
-        if set(group) != {"en","ru"}:
+        if set(group) != {"en",language}:
             report.update(status="unpaired",cultures=sorted(group))
         else:
             try:
                 pair = {}
-                for culture in ("en","ru"):
-                    data = subprocess.run([str(repak),"get",str(pak),group[culture]],check=True,stdout=subprocess.PIPE).stdout
-                    pair[culture] = read_locres(data)
-                matched, stats = pair_entries(target,pair["en"],pair["ru"])
+                for lang in ("en",language):
+                    data = subprocess.run([str(repak),"get",str(pak),group[lang]],check=True,stdout=subprocess.PIPE).stdout
+                    pair[lang] = read_locres(data)
+                matched, stats = pair_entries(target,pair["en"],pair[language])
+                if language!='ru':
+                    stats[language]=stats.pop('ru')
                 rows.extend(matched)
                 report.update(status="ok",**stats)
             except (ValueError,OSError,subprocess.CalledProcessError) as exc:
@@ -169,9 +175,13 @@ def extract_glossary(pak: Path, output: Path, repak: Path):
         print(f"{target}: {report['status']}; {report.get('matched',0)} matched")
     index = build_index(rows)
     output.mkdir(parents=True,exist_ok=False)
-    write_rows(output/"pairs.csv",rows,["target","namespace","key","source","translation","source_crc"])
-    write_rows(output/"glossary.csv",index,["source","translation","ambiguous"])
-    summary = {"pak":pak.name,"targets":reports,"matched_entries":len(rows),
+    tag=["target_language"] if language!="ru" else []
+    if tag:
+        rows=[dict(r,target_language=language) for r in rows]
+        index=[dict(r,target_language=language) for r in index]
+    write_rows(output/"pairs.csv",rows,["target","namespace","key","source","translation","source_crc"]+tag)
+    write_rows(output/"glossary.csv",index,["source","translation","ambiguous"]+tag)
+    summary = {"target_language":language,"pak":pak.name,"targets":reports,"matched_entries":len(rows),
                "unique_sources":len({r["source"] for r in index}),
                "ambiguous_sources":len({r["source"] for r in index if r["ambiguous"]}),
                "complete":all(r["status"]=="ok" for r in reports) and bool(rows)}

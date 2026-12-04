@@ -5,6 +5,7 @@ import csv
 import struct
 import zlib
 from .localization import TOKEN
+from .languages import culture, csv_language
 
 RES_MAGIC = bytes.fromhex("0e147475674a03fc4a15909dc3377f1b")
 META_MAGIC = bytes.fromhex("4fee4ca1684855836c4c46bd70da507c")
@@ -83,9 +84,10 @@ def locres(entries, version=3):
             tail += u32(count)
     return header + body + tail
 
-def locmeta():
+def locmeta(target_language="ru"):
+    target=culture(target_language)
     # Version 2: native culture, native resource path, compiled cultures, UGC bool (32-bit).
-    return META_MAGIC + b"\x02" + fstring("en") + fstring("en/Game.locres") + u32(2) + fstring("en") + fstring("ru") + u32(0)
+    return META_MAGIC + b"\x02" + fstring("en") + fstring("en/Game.locres") + u32(2) + fstring("en") + fstring(target) + u32(0)
 
 def load_csv(paths, demo=False):
     entries = {}
@@ -121,19 +123,27 @@ def load_csv(paths, demo=False):
             raise ValueError(f"Conflicting sources for namespace/key: {ident}")
     return entries
 
-def compile_csv(paths, output: Path, version=3, demo=False):
+def compile_csv(paths, output: Path, version=3, demo=False, target_language=None):
+    cultures={csv_language(p) for p in paths}
+    if len(cultures)!=1:
+        raise ValueError("Cannot compile CSVs with mixed target languages")
+    target=cultures.pop()
+    if target_language is not None and culture(target_language)!=target:
+        raise ValueError(f"CSV target language is {target}, not {target_language}")
+    if demo and target!="ru":
+        raise ValueError("Demo only supports Russian")
     entries = load_csv(paths, demo)
     # Construct every payload before creating an output directory.
     ru = locres(entries, version)
     en = locres({k:(src,src) for k,(src,_) in entries.items()}, version)
-    meta = locmeta()
+    meta = locmeta(target)
     output.mkdir(parents=True, exist_ok=False)
-    (output / "ru").mkdir()
+    (output / target).mkdir()
     (output / "en").mkdir()
-    (output / "ru/Game.locres").write_bytes(ru)
+    (output / target / "Game.locres").write_bytes(ru)
     (output / "en/Game.locres").write_bytes(en)
     (output / "Game.locmeta").write_bytes(meta)
-    print(f"Compiled {len(entries)} entries (LocRes v{version}); {len(ru)} bytes in ru/Game.locres")
+    print(f"Compiled {len(entries)} entries (LocRes v{version}); {len(ru)} bytes in {target}/Game.locres")
     for source in sorted({src for src,_ in entries.values()}):
         if demo:
             print(f"  {source} -> {DEMO[source]}")

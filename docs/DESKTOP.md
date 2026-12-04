@@ -1,6 +1,6 @@
 # Desktop preview
 
-Windows-oriented Tkinter desktop frontend, English UI, EN-to-RU only at present. It uses the same tested CLI operations, with background jobs and a live log. No network translation is initiated by the GUI; the translator receives JSONL separately.
+Windows-oriented Tkinter desktop frontend, English UI, multiple target cultures. It uses the same tested CLI operations, with background jobs and a live log. No network translation is initiated by the GUI; the translator receives JSONL separately.
 
 ## Run
 
@@ -16,7 +16,7 @@ The frozen GUI checks for Oodle 9 before archive operations. If the DLL is not p
 
 For an existing Isekai Exiles project, point the database field at work/isekai.sqlite and the glossary folder at work/game-glossary; no new extraction is necessary just to build. Existing CLI commands remain available.
 
-SQLite backups use the SQLite backup API before GUI sync, reuse and import. New scans, exports and builds use timestamped paths. Settings are saved locally in LOCALAPPDATA/ConanCETranslator/desktop.json (or ~/.config fallback), not in the repository. No game installation, automatic tool download, language switching or standalone packaging yet. Do not close during a running job.
+SQLite backups use the SQLite backup API before GUI sync, reuse and import. New scans, exports and builds use timestamped paths. Settings are saved locally in LOCALAPPDATA/ConanCETranslator/desktop.json (or ~/.config fallback), not in the repository. No game installation or automatic tool download. A separate target-language memory is required for each language; see [language workflow](LANGUAGES.md). Do not close during a running job.
 
 ## Validation
 

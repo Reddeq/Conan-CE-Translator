@@ -13,6 +13,8 @@ from tkinter import ttk, filedialog, messagebox
 from .desktop import (load_modlist, unique_path, write_profile, database_stats,
                       backup_db, steam_paths, package_release, prepare_local_oodle, create_memory)
 from .runtime import application_root, cli_command
+from .memory import db_language
+from .languages import LANGUAGES, culture, language_name
 
 ROOT=application_root()
 CONFIG=Path(os.environ.get("LOCALAPPDATA",str(Path.home()/".config")))/"ConanCETranslator"/"desktop.json"
@@ -46,8 +48,10 @@ class Desktop:
         self.glossary=tk.StringVar(value=str(ROOT/"work/game-glossary"))
         self.group=tk.BooleanVar(value=True)
         self.oodle=tk.StringVar()
+        self.language=tk.StringVar(value='ru')
+        self.active_language=tk.StringVar(value='No database selected')
         self.keep=tk.BooleanVar(value=False)
-        self.vars={k:getattr(self,k) for k in ("project","db","modlist","workshop","pak","repak","retoc","oodle","glossary","group","keep")}
+        self.vars={k:getattr(self,k) for k in ("project","db","modlist","workshop","pak","repak","retoc","oodle","glossary","language","group","keep")}
         self.load_config()
         self.autodetect(quiet=True)
         self.style()
@@ -92,7 +96,7 @@ class Desktop:
         header=ttk.Frame(outer)
         header.grid(row=0,column=0,sticky="ew",pady=(0,12))
         ttk.Label(header,text="Conan CE Translator",style="Title.TLabel").pack(anchor="w")
-        ttk.Label(header,text="EN → RU  •  Client-side mod localization  •  No DevKit required",style="Muted.TLabel").pack(anchor="w",pady=(2,0))
+        ttk.Label(header,text="English → your language  •  Client-side mod localization  •  No DevKit required",style="Muted.TLabel").pack(anchor="w",pady=(2,0))
         stats=ttk.Frame(outer)
         stats.grid(row=1,column=0,sticky="ew",pady=(0,8))
         self.stats={}
@@ -174,12 +178,15 @@ class Desktop:
             folder=self.workspace()
             result=filedialog.asksaveasfilename(
                 parent=self.root,title="Create new translation database",
-                initialdir=str(folder),initialfile="translation.sqlite",
+                initialdir=str(folder),initialfile=f"translation-{culture(self.language.get())}.sqlite",
                 defaultextension=".sqlite",
                 filetypes=[("SQLite database","*.sqlite"),("All files","*.*")])
             if not result:
                 return
-            path=create_memory(Path(result))
+            target=culture(self.language.get())
+            path=create_memory(Path(result),target)
+            if target!="ru":
+                self.glossary.set("")
             self.db.set(str(path))
             self.refresh()
             self.save_config()
@@ -190,7 +197,13 @@ class Desktop:
         self.guard(action)
 
     def setup_tab(self,p):
-        ttk.Label(p,text="Select an existing project or start a new one",style="Heading.TLabel").grid(row=0,column=0,columnspan=3,sticky="w",pady=(0,6))
+        top=ttk.Frame(p)
+        top.grid(row=0,column=0,columnspan=3,sticky="ew",pady=(0,6))
+        ttk.Label(top,text="New database language").pack(side="left",padx=(0,8))
+        picker=ttk.Combobox(top,textvariable=self.language,values=list(LANGUAGES),width=13)
+        picker.pack(side="left",padx=(0,10))
+        self.controls.append(picker)
+        ttk.Label(top,textvariable=self.active_language,style="Muted.TLabel").pack(side="left")
         self.path_row(p,1,"Project folder",self.project,True)
         self.path_row(p,2,"Translation database",self.db,False,[("SQLite","*.sqlite"),("All files","*.*")])
         self.path_row(p,3,"Server modlist / profile",self.modlist,False,[("Mod lists","*.txt *.json"),("All files","*.*")])
@@ -218,7 +231,7 @@ class Desktop:
         self.path_row(p,1,"Glossary folder",self.glossary,True)
         row=ttk.Frame(p)
         row.grid(row=2,column=0,columnspan=3,sticky="ew",pady=(0,10))
-        self.button(row,"Extract EN/RU glossary",self.extract_glossary,row=0,column=0,padx=(0,8))
+        self.button(row,"Extract official glossary",self.extract_glossary,row=0,column=0,padx=(0,8))
         self.button(row,"Preview exact reuse",lambda:self.reuse(False),row=0,column=1,padx=(0,8))
         self.button(row,"Apply exact reuse",lambda:self.reuse(True),row=0,column=2)
         ttk.Separator(p).grid(row=3,column=0,columnspan=3,sticky="ew",pady=6)
@@ -259,7 +272,7 @@ class Desktop:
         ttk.Label(p,textvariable=self.build_label,wraplength=790).grid(row=3,column=0,columnspan=3,sticky="w",pady=12)
         ttk.Separator(p).grid(row=4,column=0,columnspan=3,sticky="ew",pady=10)
         ttk.Label(p,text="Player installation",style="Heading.TLabel").grid(row=5,column=0,columnspan=3,sticky="w")
-        ttk.Label(p,text="1. Close Conan Exiles.\n2. Open the game folder via Steam.\n3. Back up any existing Game localization folder outside the game.\n4. Copy the archive's Game folder into ConanSandbox/Content/Localization.\n5. Start the game in Russian.",justify="left",wraplength=790).grid(row=6,column=0,columnspan=3,sticky="w",pady=8)
+        ttk.Label(p,text="1. Close Conan Exiles.\n2. Open the game folder via Steam.\n3. Back up any existing Game localization folder outside the game.\n4. Copy the archive's Game folder into ConanSandbox/Content/Localization.\n5. Start the game in the target language.",justify="left",wraplength=790).grid(row=6,column=0,columnspan=3,sticky="w",pady=8)
         ttk.Label(p,text="Filled records are not a guarantee of complete or accurate in-game coverage. Review translations and test your build before sharing.",style="Muted.TLabel",wraplength=790).grid(row=7,column=0,columnspan=3,sticky="w",pady=8)
 
     def load_config(self):
@@ -316,9 +329,20 @@ class Desktop:
         self.log.see("end")
         self.log.configure(state="disabled")
 
+    def current_language(self):
+        path=self.path(self.db)
+        return db_language(path) if path.is_file() else culture(self.language.get())
+
     def refresh(self):
         try:
-            rows,archived=database_stats(self.path(self.db))
+            path=self.path(self.db)
+            rows,archived=database_stats(path)
+            if path.is_file():
+                target=db_language(path)
+                self.active_language.set(f"Database: {language_name(target)} ({target})")
+                self.language.set(target)
+            else:
+                self.active_language.set("New database: choose target culture")
             active=sum(r[1] for r in rows)
             done=sum(r[2] for r in rows)
             for k,v in (("active",active),("translated",done),("pending",active-done),("mods",len(rows))):
@@ -335,6 +359,7 @@ class Desktop:
                 var.set("—")
             self.coverage["value"]=0
             self.coverage_label.set("Database unavailable")
+            self.active_language.set("Database unavailable")
             self.tree.delete(*self.tree.get_children())
 
     def run_cli(self,*args):
@@ -439,6 +464,7 @@ class Desktop:
             ids=load_modlist(self.path(self.modlist,"file"))
             ws=self.workspace()
             db=self.path(self.db)
+            target=self.current_language()
             root=self.path(self.workshop,"dir")
             repak=self.path(self.repak,"file")
             retoc=self.path(self.retoc,"file")
@@ -460,7 +486,7 @@ class Desktop:
                         self.events.put(("log",f"Reused local Oodle library: {source}"))
                 self.run_cli("batch",root,output,"--profile",profile,"--repak",repak,"--retoc",retoc,*(["--keep-assets"] if keep else []))
                 self.backup(db,ws)
-                self.run_cli("tm-sync",db,output)
+                self.run_cli("tm-sync",db,output,"--target-language",target)
                 return output
             self.start("Scanning selected mods",job,self.scan_done,ids)
         self.guard(action)
@@ -481,13 +507,14 @@ class Desktop:
             if report.get("complete") is not True:
                 raise ValueError("Scan is incomplete")
             db=self.path(self.db)
+            target=self.current_language()
             ws=self.workspace()
             ids=[r["mod_id"] for r in report["mods"]]
             if not self.confirm_sync(db,ids):
                 return
             def job():
                 self.backup(db,ws)
-                self.run_cli("tm-sync",db,folder)
+                self.run_cli("tm-sync",db,folder,"--target-language",target)
                 return folder
             self.start("Updating database",job,self.scan_done)
         self.guard(action)
@@ -497,14 +524,15 @@ class Desktop:
             ws=self.workspace()
             pak=self.path(self.pak,"file")
             repak=self.path(self.repak,"file")
-            out=unique_path(ws,"glossary")
+            target=self.current_language()
+            out=unique_path(ws,f"glossary-{target}")
             oodle=self.path(self.oodle,"file") if self.oodle.get().strip() else None
             def job():
                 if getattr(sys,"frozen",False):
                     source=prepare_local_oodle(pak,[repak],oodle)
                     if source:
                         self.events.put(("log",f"Reused local Oodle library: {source}"))
-                self.run_cli("glossary",pak,out,"--repak",repak)
+                self.run_cli("glossary",pak,out,"--repak",repak,"--target-language",target)
                 return out
             def done(result):
                 self.glossary.set(str(result))
@@ -529,9 +557,9 @@ class Desktop:
     def export(self):
         def action():
             db=self.path(self.db,"file")
-            glossary=self.path(self.glossary,"dir")/"glossary.csv"
-            if not glossary.is_file():
-                raise ValueError("glossary.csv not found")
+            glossary=self.path(self.glossary,"dir")/"glossary.csv" if self.glossary.get().strip() else Path("-")
+            if str(glossary)!="-" and not glossary.is_file():
+                raise ValueError("glossary.csv not found; clear the glossary field to export without hints")
             ws=self.workspace()
             output=unique_path(ws,"for-translation",".jsonl")
             grouped=self.group.get()
@@ -544,7 +572,12 @@ class Desktop:
         self.guard(action)
 
     def copy_prompt(self):
-        prompt=("Translate all player-facing English text in the exported JSONL into natural Russian for Conan Exiles Enhanced. "
+        try:
+            target=self.current_language()
+        except Exception as exc:
+            messagebox.showerror("Database language",str(exc),parent=self.root)
+            return
+        prompt=(f"Translate all player-facing English text in the exported JSONL into natural {language_name(target)} ({target}) for Conan Exiles Enhanced. "
                 "Follow the header instructions. Save a separate complete JSONL result; do not modify the source. "
                 "Edit only translation fields. Preserve exact IDs, source, members, context, placeholders, markup, newline sequences and boundary whitespace. "
                 "Use glossary and memory hints. Copy technical identifiers unchanged. If grouped contexts need different translations, leave that item blank for an ungrouped export. "
@@ -578,6 +611,7 @@ class Desktop:
         def action():
             ws=self.workspace()
             db=self.path(self.db,"file")
+            target=db_language(db)
             rows,_=database_stats(db)
             total=sum(r[1] for r in rows)
             filled=sum(r[2] for r in rows)
@@ -585,23 +619,24 @@ class Desktop:
                 raise ValueError("No filled translations to compile")
             if filled<total and not messagebox.askyesno("Partial localization",f"{total-filled:,} records are pending. Build a partial package?",parent=self.root):
                 return
-            folder=unique_path(ws,"release")
+            folder=unique_path(ws,f"release-{target}")
+            archive_name=f"Conan-CE-{target.upper()}.zip"
             def job():
                 folder.mkdir(parents=True,exist_ok=False)
                 csv_file=folder/"ready.csv"
                 game=folder/"Game"
-                archive=folder/"Conan-CE-RU.zip"
+                archive=folder/archive_name
                 self.run_cli("tm-export",db,csv_file)
-                self.run_cli("compile",csv_file,game)
-                self.run_cli("check-hashes",game/"ru/Game.locres")
+                self.run_cli("compile",csv_file,game,"--target-language",target)
+                self.run_cli("check-hashes",game/target/"Game.locres")
                 self.run_cli("check-hashes",game/"en/Game.locres")
-                package_release(game,archive)
+                package_release(game,archive,target)
                 self.events.put(("log",f"Player archive: {archive}"))
                 return folder
             def done(result):
                 self.last_build=result
-                self.build_label.set(str(result/"Conan-CE-RU.zip"))
-                messagebox.showinfo("Package ready",f"Player ZIP:\n{result/'Conan-CE-RU.zip'}\n\nTest in game before sharing.",parent=self.root)
+                self.build_label.set(str(result/archive_name))
+                messagebox.showinfo("Package ready",f"Player ZIP:\n{result/archive_name}\n\nTest in game before sharing.",parent=self.root)
             self.start("Compiling and packaging",job,done)
         self.guard(action)
 

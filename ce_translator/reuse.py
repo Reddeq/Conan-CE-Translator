@@ -1,9 +1,11 @@
 """Conservative exact-identity reuse. No source-only automatic matching."""
 from collections import defaultdict, Counter
-from .memory import database, read_rows, reject_runtime_conflicts, print_stats
+from .memory import database, read_rows, reject_runtime_conflicts, print_stats, db_language
+from .languages import require_csv_language
 from .translate import validate_proposal, NEWLINES
 
 def reuse(db, pairs, apply=False):
+    require_csv_language(pairs,db_language(db))
     official = defaultdict(set)
     for row in read_rows(pairs, ("namespace","key","source","translation")):
         if row["translation"].strip():

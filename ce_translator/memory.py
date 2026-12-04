@@ -9,6 +9,7 @@ import sqlite3
 from .batch import FIELDS, write_csv
 from .localization import TOKEN
 from .locres import DEMO
+from .languages import culture, require_csv_language
 
 IDENT = ("mod_id", "namespace", "key", "source")
 SCHEMA = """
@@ -24,7 +25,8 @@ CREATE INDEX IF NOT EXISTS ix_active ON strings(active, mod_id);
 WHERE = "mod_id=? AND namespace=? AND key=? AND source=?"
 
 @contextmanager
-def database(path, create=False):
+def database(path, create=False, target_language=None):
+    requested=culture(target_language) if target_language is not None else None
     if not create and not path.is_file():
         raise ValueError(f"Translation memory not found: {path}")
     if create:
@@ -37,13 +39,40 @@ def database(path, create=False):
             existing = conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
             if existing:
                 raise ValueError("Not a Conan CE Translator memory database")
-            conn.executescript(SCHEMA + "PRAGMA user_version=1;")
-        elif version != 1:
+            target=requested or "ru"
+            if target=="ru":
+                conn.executescript(SCHEMA + "PRAGMA user_version=1;")
+            else:
+                # Non-Russian memories use a new schema version so older builds
+                # cannot accidentally treat them as Russian.
+                conn.executescript("BEGIN;"+SCHEMA+"CREATE TABLE metadata (name TEXT PRIMARY KEY,value TEXT NOT NULL);")
+                conn.execute("INSERT INTO metadata VALUES('target_language',?)",(target,))
+                conn.execute("PRAGMA user_version=2")
+                conn.commit()
+        elif version not in (1,2):
             raise ValueError(f"Unsupported translation memory schema: {version}")
+        actual=connection_language(conn)
+        if requested is not None and actual!=requested:
+            raise ValueError(f"Database target language is {actual}, not {requested}. Use a separate database.")
         with conn:
             yield conn
     finally:
         conn.close()
+
+def connection_language(conn):
+    version=conn.execute("PRAGMA user_version").fetchone()[0]
+    if version==1:
+        return "ru"
+    if version==2:
+        row=conn.execute("SELECT value FROM metadata WHERE name='target_language'").fetchone()
+        if row is None:
+            raise ValueError("Missing database target language")
+        return culture(row[0])
+    raise ValueError(f"Unsupported translation memory schema: {version}")
+
+def db_language(path):
+    with database(path) as conn:
+        return connection_language(conn)
 
 def read_rows(path, fields):
     with path.open(encoding="utf-8-sig", newline="") as stream:
@@ -66,7 +95,7 @@ def validate_translation(source, text):
     if "\0" in text or Counter(TOKEN.findall(source)) != Counter(TOKEN.findall(text)):
         raise ValueError("Translation contains NUL or has mismatched placeholders/tags")
 
-def sync_snapshot(db, folder, seed_demo=False):
+def sync_snapshot(db, folder, seed_demo=False, target_language=None):
     """Import a complete batch snapshot. Archive old records, never delete them."""
     report = json.loads((folder / "report.json").read_text(encoding="utf-8-sig"))
     mods = report["mods"]
@@ -95,7 +124,9 @@ def sync_snapshot(db, folder, seed_demo=False):
             raise ValueError("Snapshot must be an unedited catalog; use tm-import for translations")
     if any(len(s)>1 for s in sources.values()):
         raise ValueError("Conflicting keys in catalog; resolve conflicts before sync")
-    with database(db, create=True) as conn:
+    if seed_demo and (culture(target_language) if target_language is not None else db_language(db) if db.is_file() else "ru")!="ru":
+        raise ValueError("Russian demo translations require a Russian database")
+    with database(db, create=True, target_language=target_language) as conn:
         conn.execute("BEGIN IMMEDIATE")
         old = conn.execute("SELECT COUNT(*) FROM strings WHERE active=1").fetchone()[0]
         conn.execute("UPDATE strings SET active=0")
@@ -147,12 +178,18 @@ def export_csv(db, output, pending=False):
         if pending:
             query += " AND translation=''"
         rows = [dict(r) for r in conn.execute(query+" ORDER BY mod_id,namespace,key,source")]
+        target=connection_language(conn)
     output.parent.mkdir(parents=True, exist_ok=True)
-    write_csv(output, rows)
+    fields=FIELDS
+    if target!="ru":
+        fields=FIELDS+["target_language"]
+        rows=[dict(r,target_language=target) for r in rows]
+    write_csv(output, rows, fields)
     print(f"Exported {len(rows)} rows: {output}")
     return 0
 
 def import_csv(db, path):
+    require_csv_language(path,db_language(db))
     updates = {}
     for row in read_rows(path, (*IDENT, "translation")):
         ident = identity(row)

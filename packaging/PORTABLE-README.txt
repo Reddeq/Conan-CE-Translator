@@ -19,7 +19,9 @@ without a local DLL; the GUI checks for the DLL before running them.
 
 The console executable ConanCETranslator-cli.exe supports the same CLI.
 External translation requires your chosen translation tool or API.
-EN-to-RU only at present. Preview software, not a coverage guarantee.
+English source; choose a separate database for each target culture.
+Available game languages depend on the installed game. Preview software,
+not a coverage guarantee.
 Conan CE Translator: Copyright (c) 2026 Reddeq, MIT License.
 Keep LICENSE and its copyright and permission notice when redistributing.
 See NOTICE.md, licenses/ and BUILD-INFO.txt for research credits,

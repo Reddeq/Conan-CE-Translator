@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import sqlite3
 import zipfile
+from .languages import culture, language_name
 
 MOD_PATH = re.compile(r"(?:^|[\\/])440900[\\/](\d+)[\\/].+\.pak$", re.I)
 
@@ -52,8 +53,8 @@ def database_stats(path):
         return [],0
     conn=readonly_db(path)
     try:
-        if conn.execute("PRAGMA user_version").fetchone()[0]!=1:
-            raise ValueError("Unsupported translation memory schema")
+        from .memory import connection_language
+        connection_language(conn)
         rows=conn.execute("""SELECT mod_id,COUNT(*),SUM(CASE WHEN translation!='' THEN 1 ELSE 0 END)
             FROM strings WHERE active=1 GROUP BY mod_id ORDER BY mod_id""").fetchall()
         archived=conn.execute("SELECT COUNT(*) FROM strings WHERE active=0").fetchone()[0]
@@ -121,10 +122,11 @@ Coverage and compatibility depend on the exact versions of the mods.
 Use only on compatible installations and respect the original mod licenses.
 """
 
-def package_release(game_folder, output):
+def package_release(game_folder, output, target_language="ru"):
+    target=culture(target_language)
     game_folder=Path(game_folder)
     output=Path(output)
-    names=("Game.locmeta","en/Game.locres","ru/Game.locres")
+    names=("Game.locmeta","en/Game.locres",f"{target}/Game.locres")
     for name in names:
         if not (game_folder/name).is_file():
             raise ValueError(f"Missing resource: {name}")
@@ -134,7 +136,7 @@ def package_release(game_folder, output):
             with zipfile.ZipFile(stream,"w",compression=zipfile.ZIP_DEFLATED) as z:
                 for name in names:
                     z.write(game_folder/name,"Game/"+name)
-                z.writestr("README.txt",README)
+                z.writestr("README.txt",README.replace("Russian",language_name(target)))
         except Exception:
             stream.close()
             output.unlink(missing_ok=True)
@@ -185,7 +187,7 @@ def prepare_local_oodle(pak, tools, source=None):
     return candidate
 
 
-def create_memory(path):
+def create_memory(path, target_language="ru"):
     """Create an empty, valid translation memory without overwriting any file."""
     from .memory import database
     path=Path(path).expanduser().resolve()
@@ -193,7 +195,7 @@ def create_memory(path):
     with path.open("xb"):
         pass
     try:
-        with database(path,create=True):
+        with database(path,create=True,target_language=target_language):
             pass
     except Exception:
         path.unlink(missing_ok=True)

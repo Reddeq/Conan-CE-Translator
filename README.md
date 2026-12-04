@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Experimental CLI for creating a shared Russian localization for Conan Exiles Enhanced mods. Original mod archives remain untouched. No UE4SS or runtime injection.
+Desktop and CLI toolkit for creating client-side localizations for Conan Exiles Enhanced mods. Original mod archives remain untouched. No UE4SS or runtime injection.
 
 ## Stage 0–1 prototype
 
@@ -70,3 +70,7 @@ Launch `python -m ce_translator gui` or `Launch Translator.bat` from the reposit
 ## License and credits
 
 Copyright (c) 2026 [Reddeq](https://github.com/Reddeq). The original program is licensed under the [MIT License](LICENSE): use, modify and redistribute it freely, including commercially, provided the copyright and permission notice are retained. See [credits and third-party notices](NOTICE.md) for the research that made this project possible, dependency licenses and the distinction between the software and generated game translations.
+
+## Multiple target languages
+
+English remains the source. Create a separate SQLite memory for each target culture using the **New database language** selector and **New…**. Existing Russian databases and exports are compatible without migration. Import an existing scan to reuse the same extracted catalog for another language. The culture is carried through the glossary, JSONL exchange, CSV exports, LocRes metadata and player ZIP. Wrong-language imports and official glossaries are rejected. Select or type the exact Unreal culture code used by the game (e.g. de, fr, ja, zh-Hans). Clear the glossary path to translate without official terminology if the installed game has no matching resource. See [language workflow](docs/LANGUAGES.md). Actual support depends on game culture availability and must be tested in game.
