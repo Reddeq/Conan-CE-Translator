@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import sqlite3
 import zipfile
+from uuid import uuid4
 from .languages import culture, language_name
 
 MOD_PATH = re.compile(r"(?:^|[\\/])440900[\\/](\d+)[\\/].+\.pak$", re.I)
@@ -38,7 +39,9 @@ def load_modlist(path):
 def unique_path(folder, stem, suffix=""):
     folder=Path(folder)
     stamp=datetime.now().strftime("%Y%m%d-%H%M%S-%f")
-    return folder / f"{stem}-{stamp}{suffix}"
+    # Windows wall-clock resolution may repeat even microsecond timestamps.
+    # Retain human-readable dates and add a random identifier for uniqueness.
+    return folder / f"{stem}-{stamp}-{uuid4().hex[:12]}{suffix}"
 
 def write_profile(path, ids):
     with Path(path).open("x", encoding="utf-8") as f:

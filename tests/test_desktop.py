@@ -3,8 +3,10 @@ import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
+from datetime import datetime
+from unittest.mock import patch
 import zipfile
-from ce_translator.desktop import load_modlist,write_profile,database_stats,backup_db,package_release,create_memory
+from ce_translator.desktop import load_modlist,write_profile,database_stats,backup_db,package_release,create_memory,unique_path
 from ce_translator.memory import database
 
 class DesktopTests(unittest.TestCase):
@@ -79,3 +81,15 @@ class DesktopTests(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             create_memory(path)
         self.assertEqual(path.read_bytes(),b"do not replace")
+
+    def test_unique_paths_with_identical_timestamp(self):
+        fixed=datetime(2026,12,4,6,7,40,116721)
+        with patch("ce_translator.desktop.datetime") as clock:
+            clock.now.return_value=fixed
+            paths=[unique_path(self.root,"profile",".json") for _ in range(100)]
+        self.assertEqual(len(set(paths)),100)
+        for path in paths:
+            self.assertEqual(path.parent,self.root)
+            self.assertEqual(path.suffix,".json")
+            write_profile(path,["123"])
+        self.assertEqual(len(list(self.root.glob("profile-*.json"))),100)
