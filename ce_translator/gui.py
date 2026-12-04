@@ -45,8 +45,9 @@ class Desktop:
         self.retoc=tk.StringVar(value=str(ROOT/"tools/retoc/retoc.exe"))
         self.glossary=tk.StringVar(value=str(ROOT/"work/game-glossary"))
         self.group=tk.BooleanVar(value=True)
+        self.oodle=tk.StringVar()
         self.keep=tk.BooleanVar(value=False)
-        self.vars={k:getattr(self,k) for k in ("project","db","modlist","workshop","pak","repak","retoc","glossary","group","keep")}
+        self.vars={k:getattr(self,k) for k in ("project","db","modlist","workshop","pak","repak","retoc","oodle","glossary","group","keep")}
         self.load_config()
         self.autodetect(quiet=True)
         self.style()
@@ -197,8 +198,9 @@ class Desktop:
         self.path_row(p,5,"Base game PAK",self.pak,False,[("PAK archives","*.pak")])
         self.path_row(p,6,"repak executable",self.repak,False)
         self.path_row(p,7,"retoc executable",self.retoc,False)
+        self.path_row(p,8,"Oodle 9 DLL (optional)",self.oodle,False,[("Oodle 9 library","oo2core_9_win64.dll"),("DLL files","*.dll")])
         row=ttk.Frame(p)
-        row.grid(row=8,column=0,columnspan=3,sticky="ew",pady=(7,4))
+        row.grid(row=9,column=0,columnspan=3,sticky="ew",pady=(7,4))
         self.button(row,"Detect Steam",lambda:self.autodetect(False),row=0,column=0,padx=(0,6))
         self.button(row,"Check modlist",self.inspect_mods,row=0,column=1,padx=(0,6))
         self.button(row,"Refresh database",self.refresh,row=0,column=2,padx=(0,6))
@@ -206,10 +208,10 @@ class Desktop:
         ck.grid(row=0,column=3,padx=6)
         self.controls.append(ck)
         actions=ttk.Frame(p)
-        actions.grid(row=9,column=0,columnspan=3,sticky="ew",pady=(6,0))
+        actions.grid(row=10,column=0,columnspan=3,sticky="ew",pady=(6,0))
         self.button(actions,"Scan & update database",self.scan,True,row=0,column=0,padx=(0,8))
         self.button(actions,"Import existing scan",self.sync_existing,row=0,column=1,padx=(0,8))
-        ttk.Label(p,text="Open an existing database or use New to create an empty one. Only the selected modlist is scanned; existing translations are preserved.",style="Muted.TLabel",wraplength=790).grid(row=10,column=0,columnspan=3,sticky="w",pady=(8,0))
+        ttk.Label(p,text="Open an existing database or use New to create an empty one. Only the selected modlist is scanned; existing translations are preserved.",style="Muted.TLabel",wraplength=790).grid(row=11,column=0,columnspan=3,sticky="w",pady=(8,0))
 
     def translation_tab(self,p):
         ttk.Label(p,text="Official terminology",style="Heading.TLabel").grid(row=0,column=0,columnspan=3,sticky="w")
@@ -449,10 +451,13 @@ class Desktop:
             output=unique_path(ws,"scan")
             keep=self.keep.get()
             pak=self.path(self.pak) if self.pak.get().strip() else None
+            oodle=self.path(self.oodle,"file") if self.oodle.get().strip() else None
             write_profile(profile,ids)
             def job():
                 if getattr(sys,"frozen",False):
-                    prepare_local_oodle(pak,[repak,retoc])
+                    source=prepare_local_oodle(pak,[repak,retoc],oodle)
+                    if source:
+                        self.events.put(("log",f"Reused local Oodle library: {source}"))
                 self.run_cli("batch",root,output,"--profile",profile,"--repak",repak,"--retoc",retoc,*(["--keep-assets"] if keep else []))
                 self.backup(db,ws)
                 self.run_cli("tm-sync",db,output)
@@ -493,9 +498,12 @@ class Desktop:
             pak=self.path(self.pak,"file")
             repak=self.path(self.repak,"file")
             out=unique_path(ws,"glossary")
+            oodle=self.path(self.oodle,"file") if self.oodle.get().strip() else None
             def job():
                 if getattr(sys,"frozen",False):
-                    prepare_local_oodle(pak,[repak])
+                    source=prepare_local_oodle(pak,[repak],oodle)
+                    if source:
+                        self.events.put(("log",f"Reused local Oodle library: {source}"))
                 self.run_cli("glossary",pak,out,"--repak",repak)
                 return out
             def done(result):

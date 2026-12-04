@@ -6,6 +6,8 @@ Windows-oriented Tkinter desktop frontend, English UI, EN-to-RU only at present.
 
 Install Python 3.12 with Tcl/Tk, cityhash, repak and retoc as described in README. In a repository checkout run `python -m ce_translator gui` (or use the existing virtual environment, or double-click Launch Translator.bat). No new pip dependencies are required. The preview is not a standalone executable.
 
+The frozen GUI checks for Oodle 9 before archive operations. If the DLL is not present beside the extraction tools or in the game installation, select an existing compatible local oo2core_9_win64.dll using the optional Oodle 9 DLL field. A working library beside one selected tool can also be reused by the other. The program does not download or bundle this proprietary DLL. Existing copies are not overwritten.
+
 ## Workflow
 
 1. **Project & scan**: choose a writable project folder, translation database (Open… selects an existing SQLite file; New… opens a save dialog in the project folder and creates an empty database without overwriting files), server modlist TXT or JSON profile, Workshop root and tools. Detect Steam attempts to read Steam library configuration on Windows; check manually if needed. Scan & update uses only the listed IDs and syncs only after the scan succeeds. Import existing scan reuses a complete report. A change to profile that removes active mods requires confirmation.

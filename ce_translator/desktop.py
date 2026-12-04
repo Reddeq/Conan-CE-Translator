@@ -142,31 +142,48 @@ def package_release(game_folder, output):
     return output
 
 
-def prepare_local_oodle(pak, tools):
-    """Use a locally installed Oodle 9 DLL, never download one ourselves.
+def prepare_local_oodle(pak, tools, source=None):
+    """Reuse an existing local Oodle 9 DLL without overwriting or downloading.
     The upstream loaders look for this exact filename beside their executables.
     Only called by the frozen GUI before archive operations.
     """
     import shutil
     name="oo2core_9_win64.dll"
-    missing=[Path(tool).resolve().parent/name for tool in tools
-             if not (Path(tool).resolve().parent/name).is_file()]
+    targets=list(dict.fromkeys(Path(tool).resolve().parent/name for tool in tools))
+    missing=[target for target in targets if not target.is_file()]
     if not missing:
-        return
-    if pak is None or not Path(pak).is_file():
-        raise ValueError("Select the base game PAK to locate the installed Oodle 9 DLL.")
-    pak=Path(pak).resolve()
-    # Restrict searching to the selected game's installation, not an entire drive.
-    game=next((p for p in pak.parents if p.name.lower()=="conansandbox"),None)
-    if game is None:
-        raise ValueError("Base PAK must be inside the installed ConanSandbox folder.")
-    candidates=sorted(game.parent.rglob(name),key=lambda p:(len(p.parts),str(p)))
-    if not candidates:
-        raise ValueError(f"{name} not found in the selected game. Use a compatible local Oodle 9 library beside repak.exe and retoc.exe; do not download DLLs from unknown sources.")
-    for target in dict.fromkeys(missing):
-        # Never replace an already configured library or modify the game.
-        if not target.exists():
-            shutil.copyfile(candidates[0],target)
+        return None
+    if source is not None:
+        candidate=Path(source).expanduser().resolve()
+        if candidate.name.lower()!=name or not candidate.is_file():
+            raise ValueError(f"Select an existing compatible {name} file.")
+    else:
+        candidate=next((target for target in targets if target.is_file()),None)
+        if candidate is None and pak is not None and Path(pak).is_file():
+            pak=Path(pak).resolve()
+            game=next((p for p in pak.parents if p.name.lower()=="conansandbox"),None)
+            if game is not None:
+                candidates=sorted((p for p in game.parent.rglob(name) if p.is_file()),
+                                  key=lambda p:(len(p.parts),str(p)))
+                candidate=next(iter(candidates),None)
+    if candidate is None:
+        raise ValueError(f"{name} not found. In Project & scan, set Oodle 9 DLL to a compatible local library from your licensed installation or previously working extraction tools. The application does not download this proprietary library.")
+    for target in missing:
+        # Never replace an already configured library or modify game files.
+        try:
+            stream=target.open("xb")
+        except FileExistsError:
+            if not target.is_file():
+                raise
+            continue
+        try:
+            with stream, candidate.open("rb") as src:
+                shutil.copyfileobj(src,stream)
+        except Exception:
+            target.unlink(missing_ok=True)
+            raise
+    return candidate
+
 
 def create_memory(path):
     """Create an empty, valid translation memory without overwriting any file."""

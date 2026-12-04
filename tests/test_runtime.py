@@ -39,3 +39,36 @@ class RuntimeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaises(ValueError):
                 prepare_local_oodle(None,[Path(tmp)/"repak.exe"])
+
+    def test_explicit_local_oodle(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            dll=root/"oo2core_9_win64.dll"
+            dll.write_bytes(b"synthetic DLL")
+            tool=root/"tools/repak.exe"
+            tool.parent.mkdir()
+            tool.touch()
+            self.assertEqual(prepare_local_oodle(None,[tool],dll),dll.resolve())
+            self.assertEqual((tool.parent/dll.name).read_bytes(),b"synthetic DLL")
+
+    def test_reuse_oodle_from_other_tool(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            repak=root/"repak/repak.exe"
+            retoc=root/"retoc/retoc.exe"
+            for tool in (repak,retoc):
+                tool.parent.mkdir()
+                tool.touch()
+            dll=retoc.parent/"oo2core_9_win64.dll"
+            dll.write_bytes(b"existing library")
+            self.assertEqual(prepare_local_oodle(None,[repak,retoc]),dll.resolve())
+            self.assertEqual((repak.parent/dll.name).read_bytes(),b"existing library")
+
+    def test_wrong_oodle_filename(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            dll=root/"oo2core_8_win64.dll"
+            dll.touch()
+            with self.assertRaises(ValueError):
+                prepare_local_oodle(None,[root/"repak.exe"],dll)
+            self.assertFalse((root/"oo2core_9_win64.dll").exists())

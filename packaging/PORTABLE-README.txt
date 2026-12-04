@@ -11,7 +11,9 @@ translations, user databases or proprietary Oodle DLLs are distributed.
 Before extraction, the GUI looks for oo2core_9_win64.dll in the selected
 installed game and copies it locally beside the extraction tools if needed.
 Compatibility of the installed DLL must be verified on a real game install.
-If missing, use a compatible library from your licensed installation.
+If missing, select an existing compatible local oo2core_9_win64.dll in
+Project & scan > Oodle 9 DLL (optional), or choose previously working
+repak/retoc executables. Existing DLLs are not overwritten.
 The upstream CLI tools may independently download Oodle if invoked manually
 without a local DLL; the GUI checks for the DLL before running them.
 
