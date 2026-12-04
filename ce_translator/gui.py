@@ -487,9 +487,9 @@ class Desktop:
             write_profile(profile,ids)
             def job():
                 if getattr(sys,"frozen",False):
-                    source=prepare_local_oodle(pak,[repak,retoc],oodle)
-                    if source:
-                        self.events.put(("log",f"Reused local Oodle library: {source}"))
+                    oodle_source=prepare_local_oodle(pak,[repak,retoc],oodle)
+                    if oodle_source:
+                        self.events.put(("log",f"Reused local Oodle library: {oodle_source}"))
                 self.run_cli("batch",root,output,"--profile",profile,"--repak",repak,"--retoc",retoc,*(["--keep-assets"] if keep else []))
                 self.backup(db,ws)
                 self.run_cli("tm-sync",db,output,"--target-language",target,"--source-language",source)
@@ -535,9 +535,9 @@ class Desktop:
             oodle=self.path(self.oodle,"file") if self.oodle.get().strip() else None
             def job():
                 if getattr(sys,"frozen",False):
-                    source=prepare_local_oodle(pak,[repak],oodle)
-                    if source:
-                        self.events.put(("log",f"Reused local Oodle library: {source}"))
+                    oodle_source=prepare_local_oodle(pak,[repak],oodle)
+                    if oodle_source:
+                        self.events.put(("log",f"Reused local Oodle library: {oodle_source}"))
                 self.run_cli("glossary",pak,out,"--repak",repak,"--target-language",target,"--source-language",source)
                 return out
             def done(result):
