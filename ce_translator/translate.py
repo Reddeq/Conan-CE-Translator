@@ -8,8 +8,8 @@ import re
 from urllib import request, error, parse
 
 from .batch import FIELDS
-from .memory import database, read_rows, validate_translation, db_language
-from .languages import language_name, check_glossary
+from .memory import database, read_rows, validate_translation, db_pair
+from .languages import language_name, check_glossary, csv_tags
 
 SYSTEM = """Translate English game/mod text for Conan Exiles Enhanced into natural Russian.
 Use official game terminology and existing translations as contextual hints, not mandatory
@@ -120,8 +120,8 @@ def batches(items,index,batch_size):
     if batch:
         yield batch
 
-def messages(batch,target_language="ru"):
-    return [{"role":"system","content":SYSTEM.replace("natural Russian",f"natural {language_name(target_language)} ({target_language})")},
+def messages(batch,target_language="ru",source_language="en"):
+    return [{"role":"system","content":SYSTEM.replace("English game/mod text",f"{language_name(source_language)} game/mod text").replace("natural Russian",f"natural {language_name(target_language)} ({target_language})")},
             {"role":"user","content":json.dumps({"items":batch},ensure_ascii=False)}]
 
 def validate_proposal(source, translation):
@@ -173,8 +173,8 @@ def provider_url(base):
         raise ValueError("Use HTTPS or a loopback HTTP endpoint")
     return base.rstrip("/")+"/chat/completions"
 
-def complete(base,model,batch,api_key,target_language="ru"):
-    payload={"model":model,"messages":messages(batch,target_language)}
+def complete(base,model,batch,api_key,target_language="ru",source_language="en"):
+    payload={"model":model,"messages":messages(batch,target_language,source_language)}
     headers={"Content-Type":"application/json","Accept":"application/json"}
     if api_key:
         headers["Authorization"]="Bearer "+api_key
@@ -207,8 +207,9 @@ def translate(db, glossary, output, mod_id=None, limit=30, batch_size=20, dry_ru
         if not base_url or not model:
             raise ValueError("Supply --base-url and --model (or use --dry-run)")
         provider_url(base_url)
-    target=db_language(db)
-    check_glossary(glossary,target)
+    source_lang,target=db_pair(db)
+    check_glossary(glossary,target,source_lang)
+    tags=csv_tags(source_lang,target)
     index=glossary_index(glossary)
     items=work_items(db,mod_id,limit)
     by_id={i["id"]:i for i in items}
@@ -218,18 +219,18 @@ def translate(db, glossary, output, mod_id=None, limit=30, batch_size=20, dry_ru
     if dry_run:
         with output.open("x",encoding="utf-8",newline="\n") as f:
             for batch in batches(items,index,batch_size):
-                f.write(json.dumps({"messages":messages(batch,target)},ensure_ascii=False)+"\n")
+                f.write(json.dumps({"messages":messages(batch,target,source_lang)},ensure_ascii=False)+"\n")
         print(f"Offline request plan: {output}; no network calls, database unchanged")
         return 0
     count=0
     api_key=os.environ.get("CE_TRANSLATOR_API_KEY","")
     with output.open("x",encoding="utf-8-sig",newline="") as f:
-        writer=csv.DictWriter(f,fieldnames=FIELDS+["origin"]+(["target_language"] if target!="ru" else []))
+        writer=csv.DictWriter(f,fieldnames=FIELDS+["origin"]+list(tags))
         writer.writeheader()
         def save(item,tr,origin):
             nonlocal count
             for row in item["rows"]:
-                writer.writerow(dict(row,translation=tr,origin=origin,**({"target_language":target} if target!="ru" else {})))
+                writer.writerow(dict(row,translation=tr,origin=origin,**tags))
                 count+=1
         for item in items:
             if item["known"] is not None:
@@ -237,7 +238,7 @@ def translate(db, glossary, output, mod_id=None, limit=30, batch_size=20, dry_ru
                 save(item,item["known"],"shared_identity")
         f.flush()
         for batch in batches(items,index,batch_size):
-            result=complete(base_url,model,batch,api_key) if target=='ru' else complete(base_url,model,batch,api_key,target)
+            result=complete(base_url,model,batch,api_key) if (source_lang,target)==('en','ru') else complete(base_url,model,batch,api_key,target,source_lang)
             for ident,tr in result.items():
                 save(by_id[ident],tr,"llm")
             f.flush()

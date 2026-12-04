@@ -3,8 +3,8 @@ import hashlib
 import json
 from pathlib import Path
 
-from .memory import database, reject_runtime_conflicts, print_stats, db_language
-from .languages import culture, language_name, check_glossary
+from .memory import database, reject_runtime_conflicts, print_stats, db_pair
+from .languages import culture, language_name, check_glossary, language_pair
 from .translate import glossary_index, hints, work_items, validate_proposal, NEWLINES
 
 FORMAT = "conan-ce-translation-v1"
@@ -18,26 +18,28 @@ INSTRUCTIONS = (
     "Process in small batches; keep existing nonblank translations. Return the entire UTF-8 JSONL file."
 )
 
-def stable_id(namespace, key, source, mods, target_language="ru"):
+def stable_id(namespace, key, source, mods, target_language="ru", source_language="en"):
     # JSON array encoding avoids delimiter ambiguity; source is never normalized.
     identity = [namespace, key, source, sorted(mods)]
-    if target_language!='ru':
+    if source_language!="en":
+        identity.extend(language_pair(source_language,target_language))
+    elif target_language!="ru":
         identity.append(culture(target_language))
     return hashlib.sha256(json.dumps(identity, ensure_ascii=False, separators=(",", ":")).encode("utf-8")).hexdigest()
 
 def export_exchange(db: Path, glossary: Path, output: Path, mod_id=None, limit=0):
     if output.exists():
         raise ValueError(f"Output must not exist: {output}")
-    target=db_language(db)
-    check_glossary(glossary,target)
+    source_lang,target=db_pair(db)
+    check_glossary(glossary,target,source_lang)
     index = glossary_index(glossary)
     items = work_items(db, mod_id, limit)
     output.parent.mkdir(parents=True, exist_ok=True)
     total = sum(len(item["rows"]) for item in items)
     with output.open("x", encoding="utf-8", newline="\n") as stream:
-        header = {"format": FORMAT, "type": "header", "source_language": "en",
+        header = {"format": FORMAT, "type": "header", "source_language": source_lang,
                   "target_language": target, "items": len(items), "rows": total,
-                  "instructions": INSTRUCTIONS.replace("Russian (ru)",f"{language_name(target)} ({target})")}
+                  "instructions": INSTRUCTIONS.replace("English game/mod text",f"{language_name(source_lang)} game/mod text").replace("Russian (ru)",f"{language_name(target)} ({target})") + " Source language is the expected language; preserve or translate mixed-language text as appropriate."}
         stream.write(json.dumps(header, ensure_ascii=False, separators=(",", ":"))+"\n")
         for item in items:
             rows = item["rows"]
@@ -45,7 +47,7 @@ def export_exchange(db: Path, glossary: Path, output: Path, mod_id=None, limit=0
             mods = sorted({row["mod_id"] for row in rows})
             known = item["known"]
             entry = {
-                "type": "item", "id": stable_id(namespace, key, source, mods,target),
+                "type": "item", "id": stable_id(namespace, key, source, mods,target,source_lang),
                 "namespace": namespace, "key": key, "source": source, "mods": mods,
                 "contexts": [{"mod_id": row["mod_id"], "asset": row["asset"]} for row in rows],
                 "memory_hints": item["memory"], "glossary_hints": hints(source, index),
@@ -56,14 +58,14 @@ def export_exchange(db: Path, glossary: Path, output: Path, mod_id=None, limit=0
     print("Offline exchange; no API requests and no database changes")
     return 0
 
-def read_exchange(path: Path, target_language="ru"):
+def read_exchange(path: Path, target_language="ru", source_language="en"):
     with path.open(encoding="utf-8-sig") as stream:
         try:
             header = json.loads(next(stream, ""))
         except json.JSONDecodeError as exc:
             raise ValueError("Invalid exchange header") from exc
-        if not isinstance(header, dict) or header.get("type") != "header" or header.get("target_language") != culture(target_language) or header.get("source_language") != "en":
-            raise ValueError(f"Unsupported exchange format or target language; expected {target_language}")
+        if not isinstance(header, dict) or header.get("type") != "header" or header.get("target_language") != culture(target_language) or header.get("source_language") != culture(source_language):
+            raise ValueError(f"Unsupported exchange format or target language; expected {source_language} -> {target_language}")
         from .compact import FORMAT as COMPACT_FORMAT, read_compact
         if header.get("format") == COMPACT_FORMAT:
             return read_compact(header, stream)
@@ -89,7 +91,7 @@ def read_exchange(path: Path, target_language="ru"):
                 raise ValueError(f"Invalid text fields at line {number}")
             if not isinstance(mods, list) or not mods or not all(isinstance(m, str) and m.isascii() and m.isdigit() for m in mods) or len(set(mods)) != len(mods):
                 raise ValueError(f"Invalid mod scope at line {number}")
-            ident = stable_id(ns, key, src, mods,target_language)
+            ident = stable_id(ns, key, src, mods,target_language,source_language)
             if entry.get("id") != ident or ident in seen:
                 raise ValueError(f"Changed or duplicate identity at line {number}")
             seen.add(ident)
@@ -111,7 +113,8 @@ def read_exchange(path: Path, target_language="ru"):
         return items
 
 def import_exchange(db: Path, path: Path, check_only=False):
-    items = read_exchange(path,db_language(db))
+    source,target=db_pair(db)
+    items = read_exchange(path,target,source)
     imported = unchanged = pending = 0
     with database(db) as conn:
         conn.execute("BEGIN IMMEDIATE")

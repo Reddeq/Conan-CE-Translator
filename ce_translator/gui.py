@@ -13,8 +13,8 @@ from tkinter import ttk, filedialog, messagebox
 from .desktop import (load_modlist, unique_path, write_profile, database_stats,
                       backup_db, steam_paths, package_release, prepare_local_oodle, create_memory)
 from .runtime import application_root, cli_command
-from .memory import db_language
-from .languages import LANGUAGES, culture, language_name
+from .memory import db_language, db_pair
+from .languages import LANGUAGES, culture, language_name, language_pair
 
 ROOT=application_root()
 CONFIG=Path(os.environ.get("LOCALAPPDATA",str(Path.home()/".config")))/"ConanCETranslator"/"desktop.json"
@@ -49,9 +49,10 @@ class Desktop:
         self.group=tk.BooleanVar(value=True)
         self.oodle=tk.StringVar()
         self.language=tk.StringVar(value='ru')
+        self.source_language=tk.StringVar(value='en')
         self.active_language=tk.StringVar(value='No database selected')
         self.keep=tk.BooleanVar(value=False)
-        self.vars={k:getattr(self,k) for k in ("project","db","modlist","workshop","pak","repak","retoc","oodle","glossary","language","group","keep")}
+        self.vars={k:getattr(self,k) for k in ("project","db","modlist","workshop","pak","repak","retoc","oodle","glossary","language","source_language","group","keep")}
         self.load_config()
         self.autodetect(quiet=True)
         self.style()
@@ -96,7 +97,7 @@ class Desktop:
         header=ttk.Frame(outer)
         header.grid(row=0,column=0,sticky="ew",pady=(0,12))
         ttk.Label(header,text="Conan CE Translator",style="Title.TLabel").pack(anchor="w")
-        ttk.Label(header,text="English → your language  •  Client-side mod localization  •  No DevKit required",style="Muted.TLabel").pack(anchor="w",pady=(2,0))
+        ttk.Label(header,text="Source → target  •  Client-side mod localization  •  No DevKit required",style="Muted.TLabel").pack(anchor="w",pady=(2,0))
         stats=ttk.Frame(outer)
         stats.grid(row=1,column=0,sticky="ew",pady=(0,8))
         self.stats={}
@@ -178,14 +179,14 @@ class Desktop:
             folder=self.workspace()
             result=filedialog.asksaveasfilename(
                 parent=self.root,title="Create new translation database",
-                initialdir=str(folder),initialfile=f"translation-{culture(self.language.get())}.sqlite",
+                initialdir=str(folder),initialfile=f"translation-{culture(self.source_language.get())}-{culture(self.language.get())}.sqlite",
                 defaultextension=".sqlite",
                 filetypes=[("SQLite database","*.sqlite"),("All files","*.*")])
             if not result:
                 return
-            target=culture(self.language.get())
-            path=create_memory(Path(result),target)
-            if target!="ru":
+            source,target=language_pair(self.source_language.get(),self.language.get())
+            path=create_memory(Path(result),target,source)
+            if (source,target)!=("en","ru"):
                 self.glossary.set("")
             self.db.set(str(path))
             self.refresh()
@@ -199,8 +200,12 @@ class Desktop:
     def setup_tab(self,p):
         top=ttk.Frame(p)
         top.grid(row=0,column=0,columnspan=3,sticky="ew",pady=(0,6))
-        ttk.Label(top,text="New database language").pack(side="left",padx=(0,8))
-        picker=ttk.Combobox(top,textvariable=self.language,values=list(LANGUAGES),width=13)
+        ttk.Label(top,text="New database: source").pack(side="left",padx=(0,5))
+        source_picker=ttk.Combobox(top,textvariable=self.source_language,values=list(LANGUAGES),width=10)
+        source_picker.pack(side="left",padx=(0,7))
+        self.controls.append(source_picker)
+        ttk.Label(top,text="→ target").pack(side="left",padx=(0,5))
+        picker=ttk.Combobox(top,textvariable=self.language,values=list(LANGUAGES),width=10)
         picker.pack(side="left",padx=(0,10))
         self.controls.append(picker)
         ttk.Label(top,textvariable=self.active_language,style="Muted.TLabel").pack(side="left")
@@ -329,17 +334,18 @@ class Desktop:
         self.log.see("end")
         self.log.configure(state="disabled")
 
-    def current_language(self):
+    def current_pair(self):
         path=self.path(self.db)
-        return db_language(path) if path.is_file() else culture(self.language.get())
+        return db_pair(path) if path.is_file() else language_pair(self.source_language.get(),self.language.get())
 
     def refresh(self):
         try:
             path=self.path(self.db)
             rows,archived=database_stats(path)
             if path.is_file():
-                target=db_language(path)
-                self.active_language.set(f"Database: {language_name(target)} ({target})")
+                source,target=db_pair(path)
+                self.active_language.set(f"Database: {source} → {target}")
+                self.source_language.set(source)
                 self.language.set(target)
             else:
                 self.active_language.set("New database: choose target culture")
@@ -464,7 +470,7 @@ class Desktop:
             ids=load_modlist(self.path(self.modlist,"file"))
             ws=self.workspace()
             db=self.path(self.db)
-            target=self.current_language()
+            source,target=self.current_pair()
             root=self.path(self.workshop,"dir")
             repak=self.path(self.repak,"file")
             retoc=self.path(self.retoc,"file")
@@ -486,7 +492,7 @@ class Desktop:
                         self.events.put(("log",f"Reused local Oodle library: {source}"))
                 self.run_cli("batch",root,output,"--profile",profile,"--repak",repak,"--retoc",retoc,*(["--keep-assets"] if keep else []))
                 self.backup(db,ws)
-                self.run_cli("tm-sync",db,output,"--target-language",target)
+                self.run_cli("tm-sync",db,output,"--target-language",target,"--source-language",source)
                 return output
             self.start("Scanning selected mods",job,self.scan_done,ids)
         self.guard(action)
@@ -507,14 +513,14 @@ class Desktop:
             if report.get("complete") is not True:
                 raise ValueError("Scan is incomplete")
             db=self.path(self.db)
-            target=self.current_language()
+            source,target=self.current_pair()
             ws=self.workspace()
             ids=[r["mod_id"] for r in report["mods"]]
             if not self.confirm_sync(db,ids):
                 return
             def job():
                 self.backup(db,ws)
-                self.run_cli("tm-sync",db,folder,"--target-language",target)
+                self.run_cli("tm-sync",db,folder,"--target-language",target,"--source-language",source)
                 return folder
             self.start("Updating database",job,self.scan_done)
         self.guard(action)
@@ -524,15 +530,15 @@ class Desktop:
             ws=self.workspace()
             pak=self.path(self.pak,"file")
             repak=self.path(self.repak,"file")
-            target=self.current_language()
-            out=unique_path(ws,f"glossary-{target}")
+            source,target=self.current_pair()
+            out=unique_path(ws,f"glossary-{source}-{target}")
             oodle=self.path(self.oodle,"file") if self.oodle.get().strip() else None
             def job():
                 if getattr(sys,"frozen",False):
                     source=prepare_local_oodle(pak,[repak],oodle)
                     if source:
                         self.events.put(("log",f"Reused local Oodle library: {source}"))
-                self.run_cli("glossary",pak,out,"--repak",repak,"--target-language",target)
+                self.run_cli("glossary",pak,out,"--repak",repak,"--target-language",target,"--source-language",source)
                 return out
             def done(result):
                 self.glossary.set(str(result))
@@ -573,11 +579,11 @@ class Desktop:
 
     def copy_prompt(self):
         try:
-            target=self.current_language()
+            source,target=self.current_pair()
         except Exception as exc:
             messagebox.showerror("Database language",str(exc),parent=self.root)
             return
-        prompt=(f"Translate all player-facing English text in the exported JSONL into natural {language_name(target)} ({target}) for Conan Exiles Enhanced. "
+        prompt=(f"Translate all player-facing {language_name(source)} text in the exported JSONL into natural {language_name(target)} ({target}) for Conan Exiles Enhanced. "
                 "Follow the header instructions. Save a separate complete JSONL result; do not modify the source. "
                 "Edit only translation fields. Preserve exact IDs, source, members, context, placeholders, markup, newline sequences and boundary whitespace. "
                 "Use glossary and memory hints. Copy technical identifiers unchanged. If grouped contexts need different translations, leave that item blank for an ungrouped export. "
@@ -629,7 +635,8 @@ class Desktop:
                 self.run_cli("tm-export",db,csv_file)
                 self.run_cli("compile",csv_file,game,"--target-language",target)
                 self.run_cli("check-hashes",game/target/"Game.locres")
-                self.run_cli("check-hashes",game/"en/Game.locres")
+                if target!="en":
+                    self.run_cli("check-hashes",game/"en/Game.locres")
                 package_release(game,archive,target)
                 self.events.put(("log",f"Player archive: {archive}"))
                 return folder

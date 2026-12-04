@@ -126,7 +126,7 @@ def package_release(game_folder, output, target_language="ru"):
     target=culture(target_language)
     game_folder=Path(game_folder)
     output=Path(output)
-    names=("Game.locmeta","en/Game.locres",f"{target}/Game.locres")
+    names=tuple(dict.fromkeys(("Game.locmeta","en/Game.locres",f"{target}/Game.locres")))
     for name in names:
         if not (game_folder/name).is_file():
             raise ValueError(f"Missing resource: {name}")
@@ -187,7 +187,7 @@ def prepare_local_oodle(pak, tools, source=None):
     return candidate
 
 
-def create_memory(path, target_language="ru"):
+def create_memory(path, target_language="ru", source_language="en"):
     """Create an empty, valid translation memory without overwriting any file."""
     from .memory import database
     path=Path(path).expanduser().resolve()
@@ -195,7 +195,7 @@ def create_memory(path, target_language="ru"):
     with path.open("xb"):
         pass
     try:
-        with database(path,create=True,target_language=target_language):
+        with database(path,create=True,target_language=target_language,source_language=source_language):
             pass
     except Exception:
         path.unlink(missing_ok=True)

@@ -1,13 +1,19 @@
 """Conservative exact-identity reuse. No source-only automatic matching."""
 from collections import defaultdict, Counter
-from .memory import database, read_rows, reject_runtime_conflicts, print_stats, db_language
+from .memory import database, read_rows, reject_runtime_conflicts, print_stats, db_pair
 from .languages import require_csv_language
+from .locres import source_hash
 from .translate import validate_proposal, NEWLINES
 
 def reuse(db, pairs, apply=False):
-    require_csv_language(pairs,db_language(db))
+    source_language,target=db_pair(db)
+    require_csv_language(pairs,target,source_language)
     official = defaultdict(set)
     for row in read_rows(pairs, ("namespace","key","source","translation")):
+        # A localized source-language gloss may carry the native English CRC.
+        # Such a pair is a hint, not proof of an exact original FText match.
+        if source_language!="en" and row.get("source_crc","").lower()!=f"{source_hash(row['source']):08x}":
+            continue
         if row["translation"].strip():
             official[(row["namespace"],row["key"],row["source"])].add(row["translation"])
     with database(db) as conn:
